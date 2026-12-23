@@ -97,7 +97,7 @@ Blumey should feel like a well-made utility from the early Mac OS X years: tacti
 - **Glossy, not busy.** One glossy element per view. The rest stays flat.
 - **Plain type.** One clean sans serif, large and tight for headlines, small grey captions like file names.
 - **Dry, short copy.** Features keep plain names: Daily, Shuffle, Favourites.
-- **The icon is an object.** A glass lens or dial with a gradient flowing inside.
+- **The icon is an object.** A bead of glass set in a grey plate, with a gradient flowing inside.
 
 ## Performance targets
 

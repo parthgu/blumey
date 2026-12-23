@@ -40,6 +40,12 @@ Print frame rate, CPU and GPU use while the app runs:
 BLUMEY_STATS=1 build/Blumey.app/Contents/MacOS/Blumey
 ```
 
+The icon is a small scene in code, holding a real gradient from the seed `pinstripe`. Draw it again after changing it:
+
+```sh
+./scripts/draw-icon.sh     # the layers in Design/Blumey.icon, and PNGs for the website
+```
+
 | Folder | What it holds |
 | --- | --- |
 | `Sources/GraditarKit` | The graditar port: a seed becomes colours |
@@ -48,6 +54,8 @@ BLUMEY_STATS=1 build/Blumey.app/Contents/MacOS/Blumey
 | `Sources/BlumeySaver` | The screensaver |
 | `Sources/BlumeyShared` | What the app tells the screensaver, and the daily seed |
 | `Sources/blumey-render` | The command-line renderer |
+| `Sources/blumey-icon` | Draws the app icon's layers |
+| `Design` | The icon: `Blumey.icon` for the app, and PNGs |
 
 ## License
 

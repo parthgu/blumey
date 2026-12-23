@@ -19,7 +19,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         self.delegate = delegate
         super.init()
         guard let button = item.button else { return }
-        button.image = NSImage(systemSymbolName: "circle.bottomhalf.filled", accessibilityDescription: "Blumey")
+        button.image = .menuBarBead
         button.target = self
         button.action = #selector(toggle)
         button.sendAction(on: .leftMouseDown)
