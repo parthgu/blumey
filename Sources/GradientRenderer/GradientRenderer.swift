@@ -4,7 +4,7 @@ import GraditarKit
 import Metal
 
 /// A seed prepared for drawing: its colours as a small texture, and its motion.
-public struct Scene {
+public struct GradientScene {
     public let seed: String
     public let spec: GraditarSpec
     let flow: Flow
@@ -22,13 +22,11 @@ public final class GradientRenderer {
     public let device: MTLDevice
     let queue: MTLCommandQueue
     private let fieldPipeline: MTLRenderPipelineState
+    private let fadePipeline: MTLRenderPipelineState
     private let finishPipeline: MTLRenderPipelineState
-    private var small: MTLTexture?
 
     public static let pixelFormat = MTLPixelFormat.bgra8Unorm
     public static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
-    /// Longest side of the low-resolution pass.
-    static let fieldSize = 640
 
     public init() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -42,13 +40,19 @@ public final class GradientRenderer {
             d.vertexFunction = library.makeFunction(name: "fullscreen")
             d.fragmentFunction = library.makeFunction(name: name)
             d.colorAttachments[0].pixelFormat = format
+            if name == "fade" {
+                d.colorAttachments[0].isBlendingEnabled = true
+                d.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+                d.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+            }
             return try device.makeRenderPipelineState(descriptor: d)
         }
         fieldPipeline = try pipeline("field", .rgba16Float)
+        fadePipeline = try pipeline("fade", .rgba16Float)
         finishPipeline = try pipeline("finish", Self.pixelFormat)
     }
 
-    public func makeScene(seed: String) throws -> Scene {
+    public func makeScene(seed: String) throws -> GradientScene {
         let spec = GraditarSpec(seed: seed)
         let palette = Palette(spec)
         let (width, height) = (192, 33)
@@ -70,50 +74,57 @@ public final class GradientRenderer {
         texture.replace(
             region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
             withBytes: pixels, bytesPerRow: width * 8)
-        return Scene(
+        return GradientScene(
             seed: seed, spec: spec, flow: Flow(seed: seed, spec: spec, palette: palette),
             palette: texture)
     }
 
     /// Adds the drawing commands for one frame. `time` already includes speed.
-    func encode(_ scene: Scene, time: Double, tuning: Tuning, into target: MTLTexture, _ buffer: MTLCommandBuffer) {
-        guard let small = smallTexture(for: target) else { return }
+    func encode(
+        _ scene: GradientScene, time: Double, tuning: Tuning,
+        on canvas: Canvas, into target: MTLTexture, _ buffer: MTLCommandBuffer
+    ) {
+        guard let small = canvas.texture(for: target, device: device) else { return }
         var uniforms = scene.flow.uniforms(
             time: time, width: target.width, height: target.height, tuning: tuning)
 
-        func pass(_ pipeline: MTLRenderPipelineState, from source: MTLTexture, to target: MTLTexture) {
+        func pass(to target: MTLTexture, draw: (MTLRenderCommandEncoder) -> Void) {
             let d = MTLRenderPassDescriptor()
             d.colorAttachments[0].texture = target
             d.colorAttachments[0].loadAction = .dontCare
             d.colorAttachments[0].storeAction = .store
             guard let encoder = buffer.makeRenderCommandEncoder(descriptor: d) else { return }
-            encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
-            encoder.setFragmentTexture(source, index: 0)
-            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            draw(encoder)
             encoder.endEncoding()
         }
-        pass(fieldPipeline, from: scene.palette, to: small)
-        pass(finishPipeline, from: small, to: target)
-    }
+        func fill(_ encoder: MTLRenderCommandEncoder, _ pipeline: MTLRenderPipelineState, from source: MTLTexture) {
+            encoder.setRenderPipelineState(pipeline)
+            encoder.setFragmentTexture(source, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
 
-    private func smallTexture(for target: MTLTexture) -> MTLTexture? {
-        let scale = min(1, Double(Self.fieldSize) / Double(max(target.width, target.height)))
-        // Steps of 16 avoid a new texture for every pixel of a window resize.
-        func side(_ v: Int) -> Int { max(16, Int((Double(v) * scale / 16).rounded(.up)) * 16) }
-        let (w, h) = (side(target.width), side(target.height))
-        if let small, small.width == w, small.height == h { return small }
-        let d = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba16Float, width: w, height: h, mipmapped: false)
-        d.usage = [.renderTarget, .shaderRead]
-        d.storageMode = .private
-        small = device.makeTexture(descriptor: d)
-        return small
+        pass(to: small) { encoder in
+            fill(encoder, fieldPipeline, from: scene.palette)
+            if let (old, strength) = canvas.outgoing() {
+                var strength = strength
+                encoder.setFragmentBytes(&strength, length: MemoryLayout<Float>.size, index: 1)
+                fill(encoder, fadePipeline, from: old)
+            }
+        }
+        pass(to: target) { fill($0, finishPipeline, from: small) }
     }
 
     /// Draws one frame to an image.
     public func image(
         seed: String, time: Double, width: Int, height: Int, tuning: Tuning = Tuning()
+    ) throws -> CGImage {
+        try image(seed: seed, scaledTime: time * tuning.speed, width: width, height: height, tuning: tuning)
+    }
+
+    /// The same, for a time that already includes speed.
+    func image(
+        seed: String, scaledTime: Double, width: Int, height: Int, tuning: Tuning
     ) throws -> CGImage {
         let scene = try makeScene(seed: seed)
         let d = MTLTextureDescriptor.texture2DDescriptor(
@@ -123,7 +134,8 @@ public final class GradientRenderer {
         guard let target = device.makeTexture(descriptor: d), let buffer = queue.makeCommandBuffer() else {
             throw RendererError.outOfMemory
         }
-        encode(scene, time: time * tuning.speed, tuning: tuning, into: target, buffer)
+        encode(
+            scene, time: scaledTime, tuning: tuning, on: Canvas(), into: target, buffer)
         buffer.commit()
         buffer.waitUntilCompleted()
         if let error = buffer.error { throw error }

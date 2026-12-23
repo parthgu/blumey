@@ -98,6 +98,14 @@ fragment float4 field(Varying in [[stage_in]],
     return palette.sample(smooth, (at * (size - 1) + 0.5) / size);
 }
 
+// Lays the outgoing picture over the new one while a crossfade runs.
+fragment float4 fade(Varying in [[stage_in]],
+                     constant float &strength [[buffer(1)]],
+                     texture2d<float> old [[texture(0)]]) {
+    constexpr sampler smooth(filter::linear, address::clamp_to_edge);
+    return float4(old.sample(smooth, in.uv).rgb, strength);
+}
+
 // Scales the field to full size and adds grain.
 fragment float4 finish(Varying in [[stage_in]],
                        constant Uniforms &u [[buffer(0)]],

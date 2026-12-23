@@ -9,6 +9,9 @@ public struct Tuning: Sendable, Equatable {
     public var softness = 1.0
     public var grain = 1.0
 
+    /// The largest change grain makes to a colour value, from 0 to 1.
+    var grainStrength: Double { 0.022 * grain }
+
     public init(speed: Double = 1, flow: Double = 1, softness: Double = 1, grain: Double = 1) {
         self.speed = speed
         self.flow = flow
@@ -127,7 +130,7 @@ public struct Flow: Sendable {
         u.bands = Float(boundaries.count)
         u.flow = Float(seedFlow * tuning.flow)
         u.softness = Float(seedSoftness * tuning.softness)
-        u.grain = Float(0.022 * tuning.grain)
+        u.grain = Float(tuning.grainStrength)
         return u
     }
 }

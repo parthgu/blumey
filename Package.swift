@@ -17,5 +17,6 @@ let package = Package(
         .executableTarget(name: "blumey-render", dependencies: ["GradientRenderer"]),
         .testTarget(name: "GraditarKitTests", dependencies: ["GraditarKit"]),
         .testTarget(name: "GradientRendererTests", dependencies: ["GradientRenderer"]),
+        .testTarget(name: "BlumeyAppTests", dependencies: ["BlumeyApp"]),
     ]
 )

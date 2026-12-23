@@ -1,5 +1,6 @@
 import CoreGraphics
 import GraditarKit
+import Metal
 import XCTest
 
 @testable import GradientRenderer
@@ -69,5 +70,55 @@ final class RendererTests: XCTestCase {
             let after = try renderer.image(seed: "blumey", time: t + 0.001, width: 160, height: 90)
             XCTAssertLessThan(meanDifference(before, after), 0.5, "wrap at \(t)")
         }
+    }
+
+    func testCrossfadeStartsAtTheOldPictureAndEndsAtTheNew() throws {
+        let renderer = try GradientRenderer()
+        let canvas = Canvas()
+        let old = try renderer.makeScene(seed: "borrow"), new = try renderer.makeScene(seed: "mint")
+        var tuning = Tuning()
+        tuning.grain = 0
+
+        func draw(_ scene: GradientScene) throws -> [UInt8] {
+            let d = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: GradientRenderer.pixelFormat, width: 160, height: 90, mipmapped: false)
+            d.usage = .renderTarget
+            d.storageMode = .shared
+            let target = try XCTUnwrap(renderer.device.makeTexture(descriptor: d))
+            let buffer = try XCTUnwrap(renderer.queue.makeCommandBuffer())
+            renderer.encode(scene, time: 1000, tuning: tuning, on: canvas, into: target, buffer)
+            buffer.commit()
+            buffer.waitUntilCompleted()
+            var bytes = [UInt8](repeating: 0, count: 160 * 90 * 4)
+            target.getBytes(&bytes, bytesPerRow: 160 * 4, from: MTLRegionMake2D(0, 0, 160, 90), mipmapLevel: 0)
+            return bytes
+        }
+        func distance(_ a: [UInt8], _ b: [UInt8]) -> Double {
+            Double(zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }) / Double(a.count)
+        }
+
+        let before = try draw(old)
+        canvas.beginFade(seconds: 0.5)
+        let first = try draw(new)
+        XCTAssertTrue(canvas.isFading)
+        XCTAssertLessThan(distance(before, first), 2, "the first frame should still show the old picture")
+
+        Thread.sleep(forTimeInterval: 0.6)
+        let last = try draw(new)
+        XCTAssertFalse(canvas.isFading)
+        XCTAssertGreaterThan(distance(before, last), 20)
+        XCTAssertEqual(last, try draw(new))
+    }
+
+    /// The grain layer must not tint or darken the picture.
+    func testGrainTileIsBalanced() throws {
+        let tile = try XCTUnwrap(GrainLayer.tile(strength: 0.022))
+        let bytes = pixels(tile)
+        var lighter = 0, darker = 0
+        for i in stride(from: 0, to: bytes.count, by: 4) {
+            if bytes[i] > 0 { lighter += Int(bytes[i + 3]) } else { darker += Int(bytes[i + 3]) }
+        }
+        XCTAssertGreaterThan(lighter, 0)
+        XCTAssertEqual(Double(lighter) / Double(darker), 1, accuracy: 0.05)
     }
 }

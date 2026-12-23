@@ -4,7 +4,7 @@ A living gradient wallpaper for Mac, grown from a word.
 
 Type a word and your desktop becomes a slowly flowing gradient. The same word always gives the same colours. Colours come from [graditar](https://graditar.dev).
 
-**Status:** early development. There is nothing to download yet.
+**Status:** early development. The wallpaper runs, but there is nothing to download yet.
 
 - [Product requirements](docs/PRD.md)
 
@@ -24,6 +24,8 @@ Draw one frame to a file:
 swift run blumey-render blumey out.png --time 1000 --size 1600x900
 ```
 
+Blumey runs from the menu bar and draws behind your desktop icons. It stands still while the desktop is covered, the screen is locked or asleep, in Low Power Mode, and on battery unless you turn that off in the menu. Quit it to get your own wallpaper back.
+
 Print frame rate, CPU and GPU use while the app runs:
 
 ```sh
@@ -34,7 +36,7 @@ BLUMEY_STATS=1 build/Blumey.app/Contents/MacOS/Blumey
 | --- | --- |
 | `Sources/GraditarKit` | The graditar port: a seed becomes colours |
 | `Sources/GradientRenderer` | Colour ordering, motion, the GPU code and an AppKit view |
-| `Sources/BlumeyApp` | The prototype window |
+| `Sources/BlumeyApp` | The menu bar app: wallpaper windows, pausing and settings |
 | `Sources/blumey-render` | The command-line renderer |
 
 ## License
