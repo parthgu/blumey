@@ -11,6 +11,7 @@ let usage = """
       --size <WxH>       pixels (default: 1600x900)
       --speed, --flow, --softness, --grain <number>
                          multiply the seed's own value (default: 1)
+      --tone <number>    -1 pale, 0 the seed's own, 1 vivid (default: 0)
     """
 
 func fail(_ message: String) -> Never {
@@ -49,6 +50,7 @@ while let argument = arguments.popFirst() {
     case "--flow": tuning.flow = number
     case "--softness": tuning.softness = number
     case "--grain": tuning.grain = number
+    case "--tone": tuning.tone = min(1, max(-1, number))
     default: fail("unknown option \(argument)\n\n\(usage)")
     }
 }

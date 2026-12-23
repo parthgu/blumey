@@ -6,6 +6,7 @@ import Metal
 /// A seed prepared for drawing: its colours as a small texture, and its motion.
 public struct GradientScene {
     public let seed: String
+    let tone: Double
     public let spec: GraditarSpec
     let flow: Flow
     let palette: MTLTexture
@@ -24,6 +25,7 @@ public final class GradientRenderer {
     private let fieldPipeline: MTLRenderPipelineState
     private let fadePipeline: MTLRenderPipelineState
     private let finishPipeline: MTLRenderPipelineState
+    private var recent: GradientScene?
 
     public static let pixelFormat = MTLPixelFormat.bgra8Unorm
     public static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -52,9 +54,18 @@ public final class GradientRenderer {
         finishPipeline = try pipeline("finish", Self.pixelFormat)
     }
 
-    public func makeScene(seed: String) throws -> GradientScene {
-        let spec = GraditarSpec(seed: seed)
-        let palette = Palette(spec)
+    /// `tone` moves graditar's own tone trait, so every result is still a palette
+    /// graditar can make from this seed.
+    public func makeScene(seed: String, tone: Double = 0) throws -> GradientScene {
+        // Every display and the panel's preview ask for the same one.
+        if let recent, recent.seed == seed, recent.tone == tone { return recent }
+        let original = GraditarSpec(seed: seed)
+        var spec = original
+        if tone != 0 {
+            let own = original[.tone]
+            spec = GraditarSpec(seed: seed, pins: [.tone: .value(own + (tone > 0 ? 1 - own : own) * tone)])
+        }
+        let palette = Palette(spec, orderedLike: original)
         let (width, height) = (192, 33)
         let d = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba16Unorm, width: width, height: height, mipmapped: false)
@@ -74,9 +85,11 @@ public final class GradientRenderer {
         texture.replace(
             region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
             withBytes: pixels, bytesPerRow: width * 8)
-        return GradientScene(
-            seed: seed, spec: spec, flow: Flow(seed: seed, spec: spec, palette: palette),
+        let scene = GradientScene(
+            seed: seed, tone: tone, spec: spec, flow: Flow(seed: seed, spec: spec, palette: palette),
             palette: texture)
+        recent = scene
+        return scene
     }
 
     /// Adds the drawing commands for one frame. `time` already includes speed.
@@ -126,7 +139,7 @@ public final class GradientRenderer {
     func image(
         seed: String, scaledTime: Double, width: Int, height: Int, tuning: Tuning
     ) throws -> CGImage {
-        let scene = try makeScene(seed: seed)
+        let scene = try makeScene(seed: seed, tone: tuning.tone)
         let d = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
         d.usage = .renderTarget

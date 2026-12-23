@@ -8,15 +8,20 @@ public struct Tuning: Sendable, Equatable {
     public var flow = 1.0
     public var softness = 1.0
     public var grain = 1.0
+    /// -1 is the palest the seed can be, 0 its own tone, 1 the most vivid.
+    public var tone = 0.0
 
     /// The largest change grain makes to a colour value, from 0 to 1.
     var grainStrength: Double { 0.022 * grain }
 
-    public init(speed: Double = 1, flow: Double = 1, softness: Double = 1, grain: Double = 1) {
+    public init(
+        speed: Double = 1, flow: Double = 1, softness: Double = 1, grain: Double = 1, tone: Double = 0
+    ) {
         self.speed = speed
         self.flow = flow
         self.softness = softness
         self.grain = grain
+        self.tone = tone
     }
 }
 

@@ -32,6 +32,7 @@ public final class GradientView: NSView {
     public var tuning = Tuning() {
         didSet {
             guard tuning != oldValue else { return }
+            if tuning.tone != oldValue.tone { loadScene() }
             updateGrain()
             redraw()
         }
@@ -83,7 +84,7 @@ public final class GradientView: NSView {
 
     private func loadScene() {
         // On failure the previous scene stays on screen.
-        if let next = try? renderer.makeScene(seed: seed) { scene = next }
+        if let next = try? renderer.makeScene(seed: seed, tone: tuning.tone) { scene = next }
     }
 
     // MARK: When to draw

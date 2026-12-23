@@ -10,8 +10,10 @@ struct Palette {
     /// How much of the picture each colour covers. Adds up to 1.
     let coverage: [Double]
 
-    init(_ spec: GraditarSpec) {
-        let labs = spec.colors.map { OKLab($0) }
+    /// `spec` gives the colours, and `original` the order. They differ when the
+    /// tone is adjusted, and the order must not jump while it is.
+    init(_ spec: GraditarSpec, orderedLike original: GraditarSpec? = nil) {
+        let labs = (original ?? spec).colors.map { OKLab($0) }
         var order = labs.indices.sorted { labs[$0].hueDegrees < labs[$1].hueDegrees }
 
         // Hues form a circle. Cut it at its widest gap, so the widest jump never
@@ -27,7 +29,7 @@ struct Palette {
         let cut = order.indices.max { cost($0) < cost($1) }!
         order = Array(order[(cut + 1)...] + order[...cut])
 
-        colors = order.map { labs[$0] }
+        colors = order.map { OKLab(spec.colors[$0]) }
         // graditar paints the first colour behind everything, so it leads here too.
         let weights = order.map { $0 == 0 ? 1.7 : 1.0 }
         let total = weights.reduce(0, +)

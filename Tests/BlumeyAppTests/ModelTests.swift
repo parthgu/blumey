@@ -58,7 +58,7 @@ final class ModelTests: XCTestCase {
     func testChoicesSurviveARelaunch() {
         let defaults = makeDefaults()
         let model = AppModel(defaults: defaults)
-        model.customSeed = "blumey"
+        model.show("blumey")
         model.tuning.speed = 1.5
         model.pausesOnBattery = false
         model.showsOnLockScreen = true
@@ -69,7 +69,7 @@ final class ModelTests: XCTestCase {
         XCTAssertFalse(next.pausesOnBattery)
         XCTAssertTrue(next.showsOnLockScreen)
 
-        next.customSeed = nil
+        next.show(nil)
         XCTAssertNil(AppModel(defaults: defaults).customSeed)
     }
 
@@ -88,6 +88,104 @@ final class ModelTests: XCTestCase {
         // After a relaunch, the picture depends only on the clock and settings.
         model.tuning.speed = 2
         XCTAssertEqual(AppModel(defaults: defaults).clockOffset, 0)
+    }
+
+    func testPreviousStepsBackThroughSeeds() {
+        let defaults = makeDefaults()
+        let model = AppModel(defaults: defaults)
+        model.show("one")
+        model.show("two")
+        model.show("two")
+        XCTAssertEqual(model.history, [nil, "one"], "showing the same seed again is not a step")
+
+        let next = AppModel(defaults: defaults)
+        next.goBack()
+        XCTAssertEqual(next.customSeed, "one")
+        next.goBack()
+        XCTAssertNil(next.customSeed, "back to Daily")
+        next.goBack()
+        XCTAssertNil(next.customSeed)
+    }
+
+    func testTypingAWordIsOneStep() {
+        let model = AppModel(defaults: makeDefaults())
+        for text in ["b", "bl", "blu"] { model.type(text) }
+        XCTAssertEqual(model.seed, "blu")
+        XCTAssertEqual(model.history, [nil])
+        model.finishTyping()
+        model.type("blue")
+        XCTAssertEqual(model.history, [nil, "blu"])
+    }
+
+    func testCustomRemembersItsSeedDuringDaily() {
+        let model = AppModel(defaults: makeDefaults())
+        model.showCustom()
+        XCTAssertEqual(model.customSeed, "blumey", "something to start from")
+        model.show("ada")
+        model.show(nil)
+        model.showCustom()
+        XCTAssertEqual(model.customSeed, "ada")
+    }
+
+    func testFavourites() {
+        let defaults = makeDefaults()
+        let model = AppModel(defaults: defaults)
+        model.toggleFavourite()
+        XCTAssertEqual(model.favourites, [model.today], "a Daily favourite keeps the date")
+        model.show("ada")
+        XCTAssertFalse(model.isFavourite)
+        model.toggleFavourite()
+        XCTAssertEqual(AppModel(defaults: defaults).favourites, ["ada", model.today])
+        model.toggleFavourite()
+        XCTAssertEqual(model.favourites, [model.today])
+    }
+
+    func testFrameRate() {
+        let model = AppModel(defaults: makeDefaults())
+        XCTAssertEqual(model.frameRate, 60)
+        model.conditions.isOnBattery = true
+        XCTAssertEqual(model.frameRate, 30)
+        model.conditions.isOnBattery = false
+        model.frameRateCap = 30
+        XCTAssertEqual(model.frameRate, 30)
+    }
+
+    func testResetKeepsGrain() {
+        let model = AppModel(defaults: makeDefaults())
+        model.tuning.grain = 2
+        XCTAssertFalse(model.isTuned)
+        model.tuning.tone = 0.5
+        XCTAssertTrue(model.isTuned)
+        model.resetTuning()
+        XCTAssertEqual(model.tuning.tone, 0)
+        XCTAssertEqual(model.tuning.grain, 2)
+    }
+
+    // MARK: Links
+
+    func testLinksCarryAnySeed() throws {
+        for seed in ["ada", "2026-12-22", "a b+c&d=e#f", "caf\u{e9} \u{1F30A}", "100%"] {
+            let query = try XCTUnwrap(SeedLink.web(seed).query(percentEncoded: true))
+            XCTAssertFalse(query.contains("+"), "servers read a plus as a space")
+            let link = try XCTUnwrap(URL(string: "blumey://open?\(query)"))
+            XCTAssertEqual(SeedLink.seed(in: link), seed)
+        }
+        XCTAssertEqual(SeedLink.web("ada").absoluteString, "https://blumey.app/?seed=ada")
+    }
+
+    func testLinksFromStrangersAreHarmless() throws {
+        XCTAssertNil(SeedLink.seed(in: URL(string: "https://example.com/?seed=ada")!))
+        XCTAssertNil(SeedLink.seed(in: URL(string: "blumey://quit")!))
+        XCTAssertNil(SeedLink.seed(in: URL(string: "blumey://open?seed=")!))
+        XCTAssertEqual(SeedLink.seed(in: URL(string: "blumey://open?seed=a%0Ab")!), "a b")
+        let long = String(repeating: "x", count: 5000)
+        XCTAssertEqual(SeedLink.seed(in: URL(string: "blumey://open?seed=\(long)")!)?.count, SeedLink.longest)
+    }
+
+    func testImageNamesAreSafe() {
+        XCTAssertEqual("a/b:c".fileNameSafe, "a-b-c")
+        XCTAssertEqual("".fileNameSafe, "empty")
+        XCTAssertEqual(String(repeating: "x", count: 500).fileNameSafe.count, 60)
     }
 
     // MARK: System wallpaper, with macOS replaced by a stand-in
@@ -141,7 +239,7 @@ final class ModelTests: XCTestCase {
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
             )?.makeImage())
         let file = try await still.write(image, displayID: desktop.id)
-        try still.use(file, on: desktop.screen, displayID: desktop.id)
+        try still.use(file, on: desktop.screen, displayID: desktop.id, look: "a")
     }
 
     func testStillRemembersAndRestoresTheOldWallpaper() async throws {
@@ -191,22 +289,56 @@ final class ModelTests: XCTestCase {
         let desktop = try makeDesktop()
         let still = desktop.still(makeDefaults())
         try await use(still, on: desktop)
-        XCTAssertFalse(still.wasReplaced())
         desktop.url = URL(filePath: "/Users/someone/newer.jpg")
-        XCTAssertTrue(still.wasReplaced())
+        XCTAssertEqual(still.need(on: desktop.screen, displayID: desktop.id, look: "b"), .nothing)
         try still.restore()
         XCTAssertEqual(desktop.url?.path, "/Users/someone/newer.jpg")
-        XCTAssertFalse(still.wasReplaced())
+
+        still.forget()
+        XCTAssertEqual(
+            still.need(on: desktop.screen, displayID: desktop.id, look: "b"), .new,
+            "turning the switch on again is a clear request")
     }
 
     func testStillsOnlyChangeWhenTheLookDoes() async throws {
         let desktop = try makeDesktop()
         let still = desktop.still(makeDefaults())
-        XCTAssertTrue(still.needsUpdate(on: desktop.screen, look: "a"))
+        func need(_ look: String) -> StillWallpaper.Need {
+            still.need(on: desktop.screen, displayID: desktop.id, look: look)
+        }
+        XCTAssertEqual(need("a"), .new)
         try await use(still, on: desktop)
-        still.look = "a"
-        XCTAssertFalse(still.needsUpdate(on: desktop.screen, look: "a"))
-        XCTAssertTrue(still.needsUpdate(on: desktop.screen, look: "b"))
+        XCTAssertEqual(need("a"), .nothing)
+        XCTAssertEqual(need("b"), .new)
+    }
+
+    /// macOS has a wallpaper for each Space, and only shows us the current one.
+    func testEverySpaceIsPutRightWhenVisited() async throws {
+        let desktop = try makeDesktop()
+        let still = desktop.still(makeDefaults())
+        func need() -> StillWallpaper.Need {
+            still.need(on: desktop.screen, displayID: desktop.id, look: "a")
+        }
+        let untouched = desktop.url
+        try await use(still, on: desktop)
+        let outdated = desktop.url
+        try await use(still, on: desktop)
+        let latest = try XCTUnwrap(desktop.url)
+
+        for other in [untouched, outdated] {
+            desktop.url = other
+            guard case .existing(let file) = need() else { return XCTFail("\(need())") }
+            XCTAssertEqual(file.lastPathComponent, latest.lastPathComponent)
+            try still.use(file, on: desktop.screen, displayID: desktop.id, look: "a")
+            XCTAssertEqual(need(), .nothing)
+        }
+
+        // Turned off on one Space, then the others are visited.
+        for other in [latest, latest, outdated] {
+            desktop.url = other
+            try still.restore()
+            XCTAssertEqual(desktop.url?.path, desktop.original.path)
+        }
     }
 
     // MARK: Windows

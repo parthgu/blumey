@@ -39,6 +39,24 @@ final class RendererTests: XCTestCase {
         }
     }
 
+    func testToneChangesColoursButNotShapes() throws {
+        let renderer = try GradientRenderer()
+        for seed in ["blumey", "mint", "2026-12-22"] {
+            let own = GraditarSpec(seed: seed)
+            XCTAssertEqual(try renderer.makeScene(seed: seed).spec.colors, own.colors, "0 is graditar's own")
+            for (tone, trait) in [(-1.0, 0.0), (1.0, 1.0)] {
+                let scene = try renderer.makeScene(seed: seed, tone: tone)
+                XCTAssertEqual(scene.spec[.tone], trait, accuracy: 1e-12)
+                let same = Palette(own)
+                let moved = Palette(scene.spec, orderedLike: own)
+                XCTAssertEqual(moved.coverage, same.coverage)
+                for (a, b) in zip(same.colors, moved.colors) {
+                    XCTAssertLessThan(abs(Palette.turn(a, b)), 25, "\(seed): the order of hues must hold")
+                }
+            }
+        }
+    }
+
     func testSameSeedAndTimeGiveTheSamePicture() throws {
         let a = try GradientRenderer().image(seed: "blumey", time: 1_797_984_000, width: 160, height: 90)
         let b = try GradientRenderer().image(seed: "blumey", time: 1_797_984_000, width: 160, height: 90)

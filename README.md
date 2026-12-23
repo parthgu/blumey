@@ -24,9 +24,11 @@ Draw one frame to a file:
 swift run blumey-render blumey out.png --time 1000 --size 1600x900
 ```
 
-Blumey runs from the menu bar and draws behind your desktop icons. It stands still while the desktop is covered, the screen is locked or asleep, in Low Power Mode, and on battery unless you turn that off in the menu. Quit it to get your own wallpaper back.
+Blumey runs from the menu bar and draws behind your desktop icons. Click its icon for the panel: seeds, favourites, sliders, sharing and settings. It stands still while the desktop is covered, the screen is locked or asleep, in Low Power Mode, and on battery unless you turn that off in Settings. Quit it to get your own wallpaper back.
 
-No icon in the menu bar? If the menu bar is full, macOS hides icons behind the notch. Open Blumey again and its window appears, with the same controls.
+No icon in the menu bar? If the menu bar is full, macOS hides icons behind the notch. Open Blumey again and the panel appears in the top right corner.
+
+A link such as `blumey://open?seed=ada` shows that seed in the app.
 
 The lock screen shows your normal system wallpaper, not Blumey. "Show on Lock Screen" keeps a still frame there and changes it with the seed. It stands still because macOS has no public way for an app to animate the lock screen. Turn it off to get your old wallpaper back: Blumey keeps a copy, in case the original file goes missing.
 
@@ -40,7 +42,7 @@ BLUMEY_STATS=1 build/Blumey.app/Contents/MacOS/Blumey
 | --- | --- |
 | `Sources/GraditarKit` | The graditar port: a seed becomes colours |
 | `Sources/GradientRenderer` | Colour ordering, motion, the GPU code and an AppKit view |
-| `Sources/BlumeyApp` | The menu bar app: wallpaper windows, pausing and settings |
+| `Sources/BlumeyApp` | The menu bar app: the panel, wallpaper windows and pausing |
 | `Sources/blumey-render` | The command-line renderer |
 
 ## License
