@@ -67,7 +67,7 @@ Graditar resolves a seed into eight traits. Blumey keeps them and adds two:
 - Fills every display, behind the desktop icons and under all windows, on all Spaces.
 - Pauses when fully covered, when the screen is locked or asleep, and in Low Power Mode. Pausing on battery is a setting, on by default.
 - When paused, the last frame stays on screen.
-- A still-image fallback sets a rendered frame as the normal system wallpaper.
+- "Show on Lock Screen" keeps a rendered frame as the normal system wallpaper and updates it with the seed. Off by default. Turning it off puts the old wallpaper back.
 
 **Menu bar panel**
 

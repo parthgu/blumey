@@ -36,14 +36,10 @@ struct AdjustView: View {
                 Spacer()
                 Button("Quit Blumey") { NSApp.terminate(nil) }
             }
-            HStack {
-                Button("Use as System Wallpaper") { delegate.useAsSystemWallpaper() }
-                if model.hasStill {
-                    Button("Restore Previous Wallpaper") { delegate.restoreSystemWallpaper() }
-                }
-            }
-            Text("Sets this frame as your normal wallpaper, which the lock screen shows too.")
+            Toggle("Show on Lock Screen", isOn: delegate.showsOnLockScreen)
+            Text("Keeps a still frame as your system wallpaper, and changes it with the seed. Turn it off to get your old wallpaper back.")
                 .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
         }
         .tint(.gray)

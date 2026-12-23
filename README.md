@@ -28,7 +28,7 @@ Blumey runs from the menu bar and draws behind your desktop icons. It stands sti
 
 No icon in the menu bar? If the menu bar is full, macOS hides icons behind the notch. Open Blumey again and its window appears, with the same controls.
 
-The lock screen shows your normal system wallpaper, not Blumey. "Use as System Wallpaper" puts the current frame there.
+The lock screen shows your normal system wallpaper, not Blumey. "Show on Lock Screen" keeps a still frame there and changes it with the seed. It stands still because macOS has no public way for an app to animate the lock screen. Turn it off to get your old wallpaper back: Blumey keeps a copy, in case the original file goes missing.
 
 Print frame rate, CPU and GPU use while the app runs:
 

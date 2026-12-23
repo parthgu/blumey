@@ -9,11 +9,11 @@ final class WallpaperController {
     private let still = StillWallpaper()
     private var windows: [CGDirectDisplayID: WallpaperWindow] = [:]
     private var monitor: SystemMonitor?
+    private var stillUpdate: Task<Void, Never>?
 
     init(model: AppModel) throws {
         self.model = model
         renderer = try GradientRenderer()
-        model.hasStill = still.isInUse
         monitor = SystemMonitor { [weak model] in model?.conditions = $0 }
 
         let center = NotificationCenter.default
@@ -30,7 +30,10 @@ final class WallpaperController {
         center.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.matchDisplays() }
+            MainActor.assumeIsolated {
+                self?.matchDisplays()
+                self?.updateStillsSoon()
+            }
         }
         matchDisplays()
         follow()
@@ -65,6 +68,7 @@ final class WallpaperController {
             // may be no windows to read them for yet.
             let (seed, tuning, offset) = (model.seed, model.tuning, model.clockOffset)
             let (frameRate, isPaused) = (model.frameRate, model.pauseReason != nil)
+            updateStillsSoon()
             for window in windows.values {
                 window.gradient.clockOffset = offset
                 window.gradient.tuning = tuning
@@ -78,21 +82,65 @@ final class WallpaperController {
         }
     }
 
-    // MARK: Still image
+    // MARK: Lock screen
 
-    func useAsSystemWallpaper() throws {
-        for screen in NSScreen.screens {
+    /// Everything that decides what a still looks like, apart from the moment.
+    private var look: String { "\(model.seed) \(model.tuning)" }
+
+    /// Wallpapers that turning this on would replace for good.
+    var missingOriginals: [URL] { still.missingOriginals() }
+
+    func showOnLockScreen() async throws {
+        model.showsOnLockScreen = true
+        do {
+            try await updateStills()
+        } catch {
+            model.showsOnLockScreen = false
+            throw error
+        }
+    }
+
+    func removeFromLockScreen() throws {
+        model.showsOnLockScreen = false
+        try still.restore()
+    }
+
+    /// Waits for typing and dragging to finish before making new stills.
+    private func updateStillsSoon() {
+        stillUpdate?.cancel()
+        guard model.showsOnLockScreen else { return }
+        stillUpdate = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            if still.wasReplaced() {
+                still.forget()
+                model.showsOnLockScreen = false
+                return
+            }
+            do {
+                try await updateStills()
+            } catch {
+                // The last still stays in place, and the next change tries again.
+                NSLog("Blumey could not update the lock screen: \(error)")
+            }
+        }
+    }
+
+    private func updateStills() async throws {
+        let look = look
+        for screen in NSScreen.screens where still.needsUpdate(on: screen, look: look) {
             guard let id = screen.displayID, let window = windows[id] else { continue }
             let pixels = screen.convertRectToBacking(screen.frame).size
             let image = try window.gradient.currentFrame(width: Int(pixels.width), height: Int(pixels.height))
-            try still.use(image, on: screen, displayID: id)
+            let file = try await still.write(image, displayID: id)
+            // Things may have changed while the file was being written.
+            guard model.showsOnLockScreen, look == self.look else {
+                try? FileManager.default.removeItem(at: file)
+                return
+            }
+            try still.use(file, on: screen, displayID: id)
         }
-        model.hasStill = still.isInUse
-    }
-
-    func restoreSystemWallpaper() throws {
-        try still.restore()
-        model.hasStill = still.isInUse
+        still.look = look
     }
 }
 

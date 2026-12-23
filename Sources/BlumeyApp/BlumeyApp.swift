@@ -53,21 +53,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         adjustWindow?.makeKeyAndOrderFront(nil)
     }
 
-    func useAsSystemWallpaper() {
-        report { try wallpaper?.useAsSystemWallpaper() }
-    }
-
-    func restoreSystemWallpaper() {
-        report { try wallpaper?.restoreSystemWallpaper() }
-    }
-
-    private func report(_ work: () throws -> Void) {
-        do {
-            try work()
-        } catch {
-            NSApp.activate()
-            NSAlert(error: error).runModal()
+    /// The Show on Lock Screen switch.
+    var showsOnLockScreen: Binding<Bool> {
+        Binding { [model] in
+            model.showsOnLockScreen
+        } set: { [weak self] isOn in
+            self?.setShowsOnLockScreen(isOn)
         }
+    }
+
+    private func setShowsOnLockScreen(_ isOn: Bool) {
+        guard let wallpaper else { return }
+        if isOn, let missing = wallpaper.missingOriginals.first, !confirmReplacing(missing) { return }
+        Task {
+            do {
+                if isOn {
+                    try await wallpaper.showOnLockScreen()
+                } else {
+                    try wallpaper.removeFromLockScreen()
+                }
+            } catch {
+                NSApp.activate()
+                NSAlert(error: error).runModal()
+            }
+        }
+    }
+
+    private func confirmReplacing(_ missing: URL) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Blumey won't be able to put your current wallpaper back"
+        alert.informativeText = """
+            Its file has been moved or deleted. It was at \((missing.path as NSString).abbreviatingWithTildeInPath). \
+            macOS is showing a saved copy.
+            """
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Replace It")
+        NSApp.activate()
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }
 
@@ -89,10 +111,7 @@ private struct BlumeyMenu: View {
             .disabled(model.customSeed == nil)
         Button("Adjust…") { delegate.showAdjustWindow() }
         Divider()
-        Button("Use as System Wallpaper") { delegate.useAsSystemWallpaper() }
-        if model.hasStill {
-            Button("Restore Previous Wallpaper") { delegate.restoreSystemWallpaper() }
-        }
+        Toggle("Show on Lock Screen", isOn: delegate.showsOnLockScreen)
         Divider()
         Button("Quit Blumey") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
