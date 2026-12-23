@@ -5,27 +5,59 @@ import QuartzCore
 /// An AppKit view filled with a moving gradient.
 ///
 /// It draws straight into a Metal layer, driven by the display's own refresh
-/// signal, so frames land exactly when the screen is ready for them.
+/// signal, so frames land exactly when the screen is ready for them. When nobody
+/// can see it, or it is paused, that signal is switched off and it costs nothing.
 public final class GradientView: NSView {
     private let renderer: GradientRenderer
+    private let canvas = Canvas()
     private let metalLayer = CAMetalLayer()
-    private var scene: Scene?
+    private let grainLayer = GrainLayer()
+    private var scene: GradientScene?
     private var link: CADisplayLink?
     private var stats: FrameStats?
 
-    /// Added to the wall clock so a change of speed never makes the picture jump.
-    private var clockOffset = 0.0
+    /// The point in the seed's motion drawn last. While paused, it stays here.
+    private var lastTime: Double?
+    private var needsFrame = true
 
     public var seed: String {
-        didSet { if seed != oldValue { loadScene() } }
+        didSet {
+            guard seed != oldValue else { return }
+            canvas.beginFade(seconds: 0.6)
+            loadScene()
+            redraw()
+        }
     }
 
     public var tuning = Tuning() {
         didSet {
-            guard tuning.speed != oldValue.speed else { return }
-            let now = Date().timeIntervalSince1970
-            clockOffset += now * (oldValue.speed - tuning.speed)
+            guard tuning != oldValue else { return }
+            updateGrain()
+            redraw()
         }
+    }
+
+    /// Added to the wall clock, so that changing the speed doesn't move the
+    /// picture. Every display must get the same value to show the same picture.
+    public var clockOffset = 0.0
+
+    /// While paused, the last frame stays on screen. Resuming fades to where the
+    /// shared clock is by then.
+    public var isPaused = false {
+        didSet {
+            if isPaused != oldValue { updateLink() }
+        }
+    }
+
+    /// 60 is plenty for slow motion, even on a 120 Hz screen. 30 halves the CPU
+    /// and GPU work, and only fast, tight edges look any different.
+    public var frameRate = 60 {
+        didSet { if frameRate != oldValue { updateFrameRate() } }
+    }
+
+    private var currentTime: Double {
+        if isPaused, let lastTime { return lastTime }
+        return Date().timeIntervalSince1970 * tuning.speed + clockOffset
     }
 
     public init(seed: String, renderer: GradientRenderer) {
@@ -37,6 +69,7 @@ public final class GradientView: NSView {
         metalLayer.colorspace = GradientRenderer.colorSpace
         metalLayer.framebufferOnly = true
         metalLayer.isOpaque = true
+        metalLayer.addSublayer(grainLayer)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
         if ProcessInfo.processInfo.environment["BLUMEY_STATS"] != nil { stats = FrameStats() }
@@ -48,29 +81,46 @@ public final class GradientView: NSView {
 
     public override func makeBackingLayer() -> CALayer { metalLayer }
 
-    /// Goes back to the shared clock, so the picture matches every other Mac on
-    /// the same seed again.
-    public func resetClock() {
-        clockOffset = 0
-    }
-
     private func loadScene() {
         // On failure the previous scene stays on screen.
         if let next = try? renderer.makeScene(seed: seed) { scene = next }
     }
 
+    // MARK: When to draw
+
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         link?.invalidate()
         link = nil
-        guard window != nil else { return }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        guard let window else { return }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateLink),
+            name: NSWindow.didChangeOcclusionStateNotification, object: window)
         let link = displayLink(target: self, selector: #selector(tick))
-        // 60 is plenty for slow motion, and halves the work on 120 Hz screens.
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
         self.link = link
+        updateFrameRate()
         resizeLayer()
+        updateLink()
     }
+
+    @objc private func updateLink() {
+        let isVisible = window?.occlusionState.contains(.visible) == true
+        link?.isPaused = !(isVisible && (!isPaused || needsFrame || canvas.isFading))
+    }
+
+    private func updateFrameRate() {
+        let rate = Float(frameRate)
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: rate / 2, maximum: rate, preferred: rate)
+    }
+
+    private func redraw() {
+        needsFrame = true
+        updateLink()
+    }
+
+    // MARK: Size
 
     public override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
@@ -86,21 +136,33 @@ public final class GradientView: NSView {
     }
 
     private func resizeLayer() {
-        let scale = window?.backingScaleFactor ?? 2
-        metalLayer.contentsScale = scale
-        let size = CGSize(
-            width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
+        // One pixel per point, which is half resolution on a Retina screen. See
+        // GrainLayer for why.
+        metalLayer.contentsScale = 1
+        grainLayer.frame = metalLayer.bounds
+        updateGrain()
+        let size = CGSize(width: bounds.width.rounded(), height: bounds.height.rounded())
         if size.width > 0, size.height > 0, size != metalLayer.drawableSize {
             metalLayer.drawableSize = size
+            redraw()
         }
     }
 
+    private func updateGrain() {
+        grainLayer.update(strength: tuning.grainStrength, scale: Double(window?.backingScaleFactor ?? 2))
+    }
+
+    // MARK: Drawing
+
+    /// The picture on screen right now, drawn again at any size.
+    public func currentFrame(width: Int, height: Int) throws -> CGImage {
+        try renderer.image(
+            seed: seed, scaledTime: currentTime, width: width, height: height, tuning: tuning)
+    }
+
     @objc private func tick() {
-        guard window?.occlusionState.contains(.visible) == true, !inLiveResize else {
-            if inLiveResize { draw(inStepWithWindow: true) }
-            return
-        }
-        draw(inStepWithWindow: false)
+        draw(inStepWithWindow: inLiveResize)
+        updateLink()
     }
 
     private func draw(inStepWithWindow: Bool) {
@@ -109,8 +171,19 @@ public final class GradientView: NSView {
             let drawable = metalLayer.nextDrawable(),
             let buffer = renderer.queue.makeCommandBuffer()
         else { return }
-        let time = Date().timeIntervalSince1970 * tuning.speed + clockOffset
-        renderer.encode(scene, time: time, tuning: tuning, into: drawable.texture, buffer)
+
+        let time = currentTime
+        // After any gap, such as a pause or a covered screen, the clock has moved
+        // on. Fade there instead of cutting.
+        if let lastTime, abs(time - lastTime) > 0.5, !canvas.isFading { canvas.beginFade(seconds: 1.2) }
+        lastTime = time
+        needsFrame = false
+
+        var tuning = tuning
+        tuning.grain = 0  // GrainLayer adds it.
+        renderer.encode(
+            scene, time: time, tuning: tuning,
+            on: canvas, into: drawable.texture, buffer)
         stats?.watch(buffer)
         if inStepWithWindow {
             buffer.commit()
