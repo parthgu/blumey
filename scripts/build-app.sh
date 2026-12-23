@@ -25,6 +25,9 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>LSMultipleInstancesProhibited</key><true/>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSDesktopFolderUsageDescription</key><string>Blumey keeps a copy of your current wallpaper, so it can put it back.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Blumey keeps a copy of your current wallpaper, so it can put it back.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Blumey keeps a copy of your current wallpaper, so it can put it back.</string>
 </dict>
 </plist>
 PLIST

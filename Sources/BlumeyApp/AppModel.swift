@@ -28,8 +28,10 @@ final class AppModel {
     }
     var conditions = SystemConditions()
 
-    /// True while one of our frames is set as the system wallpaper.
-    var hasStill = false
+    /// Keeps a still frame as the system wallpaper, which the lock screen shows.
+    var showsOnLockScreen: Bool {
+        didSet { defaults.set(showsOnLockScreen, forKey: "showsOnLockScreen") }
+    }
 
     /// Added to the wall clock by every display. At zero, the picture matches
     /// every other Mac with the same seed and settings.
@@ -50,6 +52,7 @@ final class AppModel {
         self.defaults = defaults
         customSeed = defaults.string(forKey: "seed")
         pausesOnBattery = defaults.object(forKey: "pausesOnBattery") as? Bool ?? true
+        showsOnLockScreen = defaults.bool(forKey: "showsOnLockScreen")
         if let saved = defaults.dictionary(forKey: "tuning") as? [String: Double] {
             tuning = Tuning(
                 speed: saved["speed"] ?? 1, flow: saved["flow"] ?? 1,
