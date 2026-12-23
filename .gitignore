@@ -1,0 +1,11 @@
+# Private working notes and third-party reference images. Never commit.
+.local/
+
+.DS_Store
+.build/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.dSYM
+*.profraw
