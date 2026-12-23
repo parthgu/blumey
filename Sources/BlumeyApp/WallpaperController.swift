@@ -1,4 +1,5 @@
 import AppKit
+import BlumeyShared
 import GradientRenderer
 
 /// Keeps one wallpaper window on every display, all showing the same picture.
@@ -10,6 +11,7 @@ final class WallpaperController {
     private var windows: [CGDirectDisplayID: WallpaperWindow] = [:]
     private var monitor: SystemMonitor?
     private var stillUpdate: Task<Void, Never>?
+    private var shared: SharedLook?
 
     init(model: AppModel, renderer: GradientRenderer) {
         self.model = model
@@ -73,6 +75,9 @@ final class WallpaperController {
             // may be no windows to read them for yet.
             let (seed, tuning, offset) = (model.seed, model.tuning, model.clockOffset)
             let (frameRate, isPaused) = (model.frameRate, model.pauseReason != nil)
+            share(
+                SharedLook(
+                    customSeed: model.customSeed, tuning: tuning, clockOffset: offset, frameRate: frameRate))
             updateStillsSoon()
             for window in windows.values {
                 window.gradient.clockOffset = offset
@@ -97,6 +102,17 @@ final class WallpaperController {
     private func image(of window: WallpaperWindow, on screen: NSScreen) throws -> CGImage {
         let pixels = screen.convertRectToBacking(screen.frame).size
         return try window.gradient.currentFrame(width: Int(pixels.width), height: Int(pixels.height))
+    }
+
+    /// Leaves the look where the screensaver can find it.
+    private func share(_ look: SharedLook) {
+        guard look != shared else { return }
+        do {
+            try look.save()
+            shared = look
+        } catch {
+            NSLog("Blumey could not share its look with the screensaver: \(error)")
+        }
     }
 
     // MARK: Lock screen

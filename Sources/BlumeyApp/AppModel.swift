@@ -1,3 +1,4 @@
+import BlumeyShared
 import Foundation
 import GradientRenderer
 import Observation
@@ -159,15 +160,5 @@ final class AppModel {
         let ends = ["", "", "l", "m", "n", "r", "s"]
         return (0..<Int.random(in: 2...3)).map { _ in starts.randomElement()! + vowels.randomElement()! }
             .joined() + ends.randomElement()!
-    }
-}
-
-enum DailySeed {
-    /// The local date, such as 2026-12-22, whatever calendar the Mac uses.
-    static func string(for date: Date, timeZone: TimeZone = .current) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        let day = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", day.year!, day.month!, day.day!)
     }
 }

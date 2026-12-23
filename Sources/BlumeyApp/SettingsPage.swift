@@ -5,6 +5,7 @@ struct SettingsPage: View {
     @Bindable var model: AppModel
     let delegate: AppDelegate
 
+    @State private var isInstalled = Screensaver.isInstalled
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -23,6 +24,18 @@ struct SettingsPage: View {
             }
             .toggleStyle(PartToggleStyle())
             .font(.system(size: 12))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Screensaver").font(.system(size: 12))
+                    Spacer()
+                    Button(isInstalled ? "Choose…" : "Install…") { installScreensaver() }
+                        .buttonStyle(PartButtonStyle())
+                        .accessibilityLabel(isInstalled ? "Choose Screensaver" : "Install Screensaver")
+                        .frame(width: 88)
+                }
+                Text("The same picture, moving. In System Settings: Screen Saver…, Other, Show All, Blumey.")
+                    .modifier(Caption())
+            }
             Rule()
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -40,6 +53,16 @@ struct SettingsPage: View {
                 PartSlider(name: "Grain", scale: .grain, value: $model.tuning.grain)
             }
             Spacer(minLength: 0)
+        }
+    }
+
+    private func installScreensaver() {
+        do {
+            try Screensaver.install()
+            isInstalled = true
+            Screensaver.openSettings()
+        } catch {
+            delegate.show(error)
         }
     }
 

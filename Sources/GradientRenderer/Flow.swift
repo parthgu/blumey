@@ -3,7 +3,7 @@ import GraditarKit
 import simd
 
 /// The user's adjustments. 1 means "what the seed asked for".
-public struct Tuning: Sendable, Equatable {
+public struct Tuning: Sendable, Equatable, Codable {
     public var speed = 1.0
     public var flow = 1.0
     public var softness = 1.0

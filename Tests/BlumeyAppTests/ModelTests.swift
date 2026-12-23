@@ -1,4 +1,5 @@
 import AppKit
+import BlumeyShared
 import XCTest
 
 @testable import BlumeyApp

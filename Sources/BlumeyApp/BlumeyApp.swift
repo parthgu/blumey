@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let renderer = try GradientRenderer()
             wallpaper = WallpaperController(model: model, renderer: renderer)
             panel = PanelController(model: model, renderer: renderer, delegate: self)
+            Screensaver.updateIfInstalled()
         } catch {
             let alert = NSAlert()
             alert.messageText = "Blumey can't draw on this Mac"

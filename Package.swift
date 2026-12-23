@@ -9,14 +9,18 @@ let package = Package(
         .library(name: "GradientRenderer", targets: ["GradientRenderer"]),
         .executable(name: "BlumeyApp", targets: ["BlumeyApp"]),
         .executable(name: "blumey-render", targets: ["blumey-render"]),
+        .library(name: "BlumeySaver", type: .dynamic, targets: ["BlumeySaver"]),
     ],
     targets: [
         .target(name: "GraditarKit"),
         .target(name: "GradientRenderer", dependencies: ["GraditarKit"]),
-        .executableTarget(name: "BlumeyApp", dependencies: ["GradientRenderer"]),
+        .target(name: "BlumeyShared", dependencies: ["GradientRenderer"]),
+        .executableTarget(name: "BlumeyApp", dependencies: ["BlumeyShared", "GradientRenderer"]),
+        .target(name: "BlumeySaver", dependencies: ["BlumeyShared", "GradientRenderer"]),
         .executableTarget(name: "blumey-render", dependencies: ["GradientRenderer"]),
         .testTarget(name: "GraditarKitTests", dependencies: ["GraditarKit"]),
         .testTarget(name: "GradientRendererTests", dependencies: ["GradientRenderer"]),
         .testTarget(name: "BlumeyAppTests", dependencies: ["BlumeyApp"]),
+        .testTarget(name: "BlumeySaverTests", dependencies: ["BlumeySaver"]),
     ]
 )

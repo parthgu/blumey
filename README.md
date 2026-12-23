@@ -26,6 +26,8 @@ swift run blumey-render blumey out.png --time 1000 --size 1600x900
 
 Blumey runs from the menu bar and draws behind your desktop icons. Click its icon for the panel: seeds, favourites, sliders, sharing and settings. It stands still while the desktop is covered, the screen is locked or asleep, in Low Power Mode, and on battery unless you turn that off in Settings. Quit it to get your own wallpaper back.
 
+The screensaver shows the same picture as the wallpaper, still moving, with the seed in a corner. Install it from Settings in the panel, then choose it in System Settings: Wallpaper, Screen Saver…, Other, Show All, Blumey. macOS only starts it if the display is set to stay on for longer than the screensaver's delay.
+
 No icon in the menu bar? If the menu bar is full, macOS hides icons behind the notch. Open Blumey again and the panel appears in the top right corner.
 
 A link such as `blumey://open?seed=ada` shows that seed in the app.
@@ -43,6 +45,8 @@ BLUMEY_STATS=1 build/Blumey.app/Contents/MacOS/Blumey
 | `Sources/GraditarKit` | The graditar port: a seed becomes colours |
 | `Sources/GradientRenderer` | Colour ordering, motion, the GPU code and an AppKit view |
 | `Sources/BlumeyApp` | The menu bar app: the panel, wallpaper windows and pausing |
+| `Sources/BlumeySaver` | The screensaver |
+| `Sources/BlumeyShared` | What the app tells the screensaver, and the daily seed |
 | `Sources/blumey-render` | The command-line renderer |
 
 ## License

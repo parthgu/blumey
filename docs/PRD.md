@@ -81,6 +81,8 @@ Graditar resolves a seed into eight traits. Blumey keeps them and adds two:
 **Screensaver**
 
 - The same renderer, with the seed shown small in a corner.
+- Shows the same picture as the wallpaper at the same moment, so one flows into the other. The app leaves its seed and settings in a file that the screensaver reads.
+- Comes inside the app. Settings installs it, and a new version of the app updates it.
 
 **Settings**
 
