@@ -33,10 +33,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Opening Blumey again while it runs shows its window. A full menu bar can
+    /// push the icon behind the notch, and macOS gives no sign that it did.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showAdjustWindow()
+        return false
+    }
+
     func showAdjustWindow() {
         if adjustWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: AdjustView(model: model)))
-            window.title = "Adjust"
+            let window = NSWindow(contentViewController: NSHostingController(rootView: AdjustView(model: model, delegate: self)))
+            window.title = "Blumey"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()

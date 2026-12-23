@@ -26,6 +26,10 @@ swift run blumey-render blumey out.png --time 1000 --size 1600x900
 
 Blumey runs from the menu bar and draws behind your desktop icons. It stands still while the desktop is covered, the screen is locked or asleep, in Low Power Mode, and on battery unless you turn that off in the menu. Quit it to get your own wallpaper back.
 
+No icon in the menu bar? If the menu bar is full, macOS hides icons behind the notch. Open Blumey again and its window appears, with the same controls.
+
+The lock screen shows your normal system wallpaper, not Blumey. "Use as System Wallpaper" puts the current frame there.
+
 Print frame rate, CPU and GPU use while the app runs:
 
 ```sh
