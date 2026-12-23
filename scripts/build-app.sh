@@ -15,12 +15,23 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$saver/Contents/MacOS" "$saver/Contents/Resources"
 cp "$products/BlumeyApp" "$app/Contents/MacOS/Blumey"
 cp "$products/libBlumeySaver.dylib" "$saver/Contents/MacOS/Blumey"
+# The icon: layers for macOS 26 and later, ordinary pictures for macOS 14 and 15.
+icon_log="$(xcrun actool Design/Blumey.icon --compile "$app/Contents/Resources" --app-icon Blumey \
+    --platform macosx --minimum-deployment-target 14.0 --output-partial-info-plist build/icon.plist \
+    --errors --warnings --output-format human-readable-text 2>&1)" || { echo "$icon_log" >&2; exit 1; }
+# actool can report success without making anything.
+for made in Assets.car Blumey.icns; do
+    [ -s "$app/Contents/Resources/$made" ] || { echo "$icon_log" >&2; echo "No $made was made" >&2; exit 1; }
+done
+rm -f build/icon.plist
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>Blumey</string>
+    <key>CFBundleIconFile</key><string>Blumey</string>
+    <key>CFBundleIconName</key><string>Blumey</string>
     <key>CFBundleIdentifier</key><string>app.blumey.Blumey</string>
     <key>CFBundleName</key><string>Blumey</string>
     <key>CFBundlePackageType</key><string>APPL</string>
