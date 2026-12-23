@@ -12,6 +12,7 @@ struct Layer { float4 fraction; int4 cell; };
 struct Uniforms {
     float2x2 stretch;
     float4 boundaries;
+    float4 crispness;
     Layer layers[7];
     float2 extent;
     float2 tilt;
@@ -71,11 +72,11 @@ fragment float4 field(Varying in [[stage_in]],
     // Bend space, then bend it again by the result. That folds shapes over
     // themselves the way ink does.
     float2 a = float2(hills(s * 0.9, u.layers[0]), hills(s * 0.9, u.layers[1]));
-    float2 q = s + a * 0.55 * u.flow;
-    float2 b = float2(hills(q * 1.25, u.layers[2]), hills(q * 1.25, u.layers[3]));
-    float2 r = q + b * 0.42 * u.flow;
+    float2 q = s + a * 0.60 * u.flow;
+    float2 b = float2(hills(q * 1.15, u.layers[2]), hills(q * 1.15, u.layers[3]));
+    float2 r = q + b * 0.46 * u.flow;
 
-    float height = hills(r * 1.1, u.layers[4]) * 1.25 + dot(p + 0.25 * b, u.tilt) * 0.55;
+    float height = hills(r * 0.85, u.layers[4]) * 1.15 + dot(p + 0.45 * b, u.tilt) * 0.85;
     // Spread the heights evenly, so each colour covers its share.
     float x = 0.5 + 0.5 * tanh(height * 1.55);
 
@@ -85,7 +86,7 @@ fragment float4 field(Varying in [[stage_in]],
 
     float position = 0, rim = 0;
     for (int k = 0; k < int(u.bands); k++) {
-        float d = (x - u.boundaries[k]) / width;
+        float d = (x - u.boundaries[k]) * u.crispness[k] / width;
         position += smoothstep(-1.0, 1.0, d);
         // Light on the near side of an edge, deep on the far side.
         rim -= d * exp(-0.5 * d * d);

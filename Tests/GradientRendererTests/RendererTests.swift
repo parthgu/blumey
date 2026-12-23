@@ -1,1 +1,73 @@
+import CoreGraphics
+import GraditarKit
 import XCTest
+
+@testable import GradientRenderer
+
+final class RendererTests: XCTestCase {
+    private func pixels(_ image: CGImage) -> [UInt8] {
+        [UInt8](image.dataProvider!.data! as Data)
+    }
+
+    private func meanDifference(_ a: CGImage, _ b: CGImage) -> Double {
+        let sum = zip(pixels(a), pixels(b)).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+        return Double(sum) / Double(a.width * a.height * 3)
+    }
+
+    func testPaletteHoldsTheExactGraditarColours() {
+        for seed in ["blumey", "parth", "mint", "2026-12-22", ""] {
+            let spec = GraditarSpec(seed: seed)
+            let palette = Palette(spec)
+            let count = palette.colors.count
+            let shown = (0..<count).map { i -> String in
+                let v = palette.color(position: Double(i) / Double(count - 1), shade: 0)
+                    .encodedSRGB.map { UInt8(($0 * 255).rounded()) }
+                return RGB8(r: v[0], g: v[1], b: v[2]).description
+            }
+            XCTAssertEqual(shown.sorted(), spec.colors.map(\.description).sorted(), seed)
+        }
+    }
+
+    func testBlendsNeverPassThroughGrey() {
+        for i in 0..<500 {
+            let palette = Palette(GraditarSpec(seed: "seed-\(i)"))
+            for (from, to) in zip(palette.colors, palette.colors.dropFirst()) {
+                let weakest = (0...20).map { Palette.blend(from, to, Double($0) / 20).chroma }.min()!
+                XCTAssertGreaterThan(weakest, 0.5 * min(from.chroma, to.chroma), "seed-\(i)")
+            }
+        }
+    }
+
+    func testSameSeedAndTimeGiveTheSamePicture() throws {
+        let a = try GradientRenderer().image(seed: "blumey", time: 1_797_984_000, width: 160, height: 90)
+        let b = try GradientRenderer().image(seed: "blumey", time: 1_797_984_000, width: 160, height: 90)
+        XCTAssertEqual(pixels(a), pixels(b))
+    }
+
+    /// Real clock times are huge. Frames must still move, and move smoothly.
+    func testMotionIsSmoothAtTodaysClock() throws {
+        let renderer = try GradientRenderer()
+        func frame(_ t: Double) throws -> CGImage {
+            try renderer.image(seed: "blumey", time: 1_797_984_000 + t, width: 160, height: 90)
+        }
+        let first = try frame(0)
+        XCTAssertLessThan(meanDifference(first, try frame(1.0 / 60)), 1)
+        XCTAssertGreaterThan(meanDifference(first, try frame(30)), 10)
+    }
+
+    /// Time wraps inside every layer. Crossing a wrap must not show.
+    func testNoJumpWhenTimeWraps() throws {
+        let renderer = try GradientRenderer()
+        let flow = try renderer.makeScene(seed: "blumey").flow
+        var wraps = [1400.0, 620.0]
+        for i in 0..<7 {
+            wraps.append((Flow.period - flow.origins[i].z.wrapped(at: Flow.period)) / Flow.rates[i])
+        }
+        for wrap in wraps {
+            let t = wrap / flow.seedSpeed
+            let before = try renderer.image(seed: "blumey", time: t - 0.001, width: 160, height: 90)
+            let after = try renderer.image(seed: "blumey", time: t + 0.001, width: 160, height: 90)
+            XCTAssertLessThan(meanDifference(before, after), 0.5, "wrap at \(t)")
+        }
+    }
+}

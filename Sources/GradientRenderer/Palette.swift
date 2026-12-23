@@ -43,6 +43,18 @@ struct Palette {
         }
     }
 
+    /// How quickly each pair hands over. Far-apart hues cross faster, because the
+    /// colours halfway between them belong to neither and look out of place.
+    var crispness: [Double] {
+        zip(colors, colors.dropFirst()).map { 1 + 1.1 * smoothstep(70, 140, abs(Self.turn($0, $1))) }
+    }
+
+    /// Degrees around the hue circle from one colour to another, the short way.
+    static func turn(_ from: OKLab, _ to: OKLab) -> Double {
+        let d = to.hueDegrees - from.hueDegrees
+        return d > 180 ? d - 360 : d < -180 ? d + 360 : d
+    }
+
     /// The colour at `position` (0 is the first colour, 1 the last) and `shade`
     /// (-1 deep, 0 the exact palette colour, 1 light).
     func color(position: Double, shade: Double) -> OKLab {
@@ -59,11 +71,9 @@ struct Palette {
             a: from.a + (to.a - from.a) * t,
             b: from.b + (to.b - from.b) * t)
         let ends = from.chroma + (to.chroma - from.chroma) * t
-        var turn = to.hueDegrees - from.hueDegrees
-        if turn > 180 { turn -= 360 }
-        if turn < -180 { turn += 360 }
+        let turn = Self.turn(from, to)
         // Follow the hue circle for wide jumps, the straight line for near ones.
-        let wide = smoothstep(70, 150, abs(turn))
+        let wide = smoothstep(60, 120, abs(turn))
         let arc = OKLab(l: c.l, chroma: ends * (1 - 0.35 * sin(.pi * t)), hueDegrees: from.hueDegrees + turn * t)
         c.a += (arc.a - c.a) * wide
         c.b += (arc.b - c.b) * wide
@@ -74,9 +84,16 @@ struct Palette {
         // Deep shades gain colour, light shades keep theirs, so neither turns
         // black or chalky.
         let deep = max(0, -shade), light = max(0, shade)
-        var out = c.scalingChroma(by: 1 + 0.10 * deep - 0.06 * light)
-        out.l = c.l - 0.085 * deep + 0.06 * light * (1 - c.l) / 0.3
-        return out
+        // Darker yellow reads as olive and darker peach as sand. Real pigment
+        // turns richer and redder instead, so warm colours do that here.
+        let hue = c.hueDegrees
+        let warm = smoothstep(45, 72, hue) * (1 - smoothstep(118, 140, hue))
+        // Pale colours have room to gain strength. Without it they turn dusty.
+        let pale = 1 - smoothstep(0.08, 0.2, c.chroma)
+        return OKLab(
+            l: c.l - deep * (0.085 - 0.04 * max(warm, pale)) + 0.06 * light * min(1, (1 - c.l) / 0.3),
+            chroma: c.chroma * (1 + (0.10 + 0.25 * warm + 0.45 * pale) * deep - 0.06 * light),
+            hueDegrees: hue - 14 * warm * deep)
     }
 }
 

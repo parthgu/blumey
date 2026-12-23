@@ -40,7 +40,7 @@ Graditar resolves a seed into eight traits. Blumey keeps them and adds two:
 | --- | --- |
 | hue, harmony | The palette, same as graditar |
 | tone | Pale to vivid |
-| spots | Number of colour fields, capped at about 5 so they stay large |
+| spots | Size of the colour fields: more spots, slightly smaller fields, always large |
 | spread, layout | Where fields start before they flow |
 | softness | Width of the blend between fields |
 | highlight | Off by default |

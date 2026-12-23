@@ -21,6 +21,7 @@ public struct Tuning: Sendable, Equatable {
 struct Uniforms {
     var stretch = simd_float2x2(1)
     var boundaries = SIMD4<Float>(repeating: 9)
+    var crispness = SIMD4<Float>(repeating: 1)
     /// One noise layer each: x and y offset, time, and the whole-number cell.
     var layers: (Layer, Layer, Layer, Layer, Layer, Layer, Layer) = (
         Layer(), Layer(), Layer(), Layer(), Layer(), Layer(), Layer())
@@ -54,6 +55,7 @@ public struct Flow: Sendable {
     let seedSoftness: Double
     let zoom: Double
     let boundaries: [Double]
+    let crispness: [Double]
 
     /// Cells per second along the time axis.
     static let rates = [0.047, 0.041, 0.059, 0.053, 0.031, 0.037, 0.029]
@@ -79,8 +81,9 @@ public struct Flow: Sendable {
         seedFlow = 0.85 + 0.3 * stream.unit(43)
         seedSoftness = 0.75 + 0.5 * spec[.softness]
         // More spots, slightly smaller fields. Always a few large ones.
-        zoom = 0.88 + 0.24 * (spec[.spots] - 0.25) / 0.75 + 0.1 * (spec[.spread] - 0.5)
+        zoom = 1.12 + 0.24 * (spec[.spots] - 0.25) / 0.75 + 0.1 * (spec[.spread] - 0.5)
         boundaries = palette.boundaries
+        crispness = palette.crispness
     }
 
     /// `time` is in seconds, normally since 1970, already scaled by the speed
@@ -97,7 +100,7 @@ public struct Flow: Sendable {
         // Squeezing one direction turns round blobs into long tongues.
         let angle = stretchAngle + t.wrapped(at: 1400) / 1400 * 2 * .pi
         let c = cos(angle), s = sin(angle)
-        let (long, short) = (0.62, 1.38)
+        let (long, short) = (0.55, 1.35)
         u.stretch = simd_float2x2(
             SIMD2(Float(long * c * c + short * s * s), Float((long - short) * c * s)),
             SIMD2(Float((long - short) * c * s), Float(long * s * s + short * c * c)))
@@ -120,6 +123,7 @@ public struct Flow: Sendable {
         }
 
         for (i, b) in boundaries.enumerated() { u.boundaries[i] = Float(b) }
+        for (i, c) in crispness.enumerated() { u.crispness[i] = Float(c) }
         u.bands = Float(boundaries.count)
         u.flow = Float(seedFlow * tuning.flow)
         u.softness = Float(seedSoftness * tuning.softness)

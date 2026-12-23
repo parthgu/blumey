@@ -8,6 +8,35 @@ Type a word and your desktop becomes a slowly flowing gradient. The same word al
 
 - [Product requirements](docs/PRD.md)
 
+## Build
+
+Needs macOS 14 or later and a recent Xcode (developed with Xcode 27.3). There are no other dependencies.
+
+```sh
+swift test                 # all tests
+./scripts/build-app.sh     # makes build/Blumey.app
+open build/Blumey.app
+```
+
+Draw one frame to a file:
+
+```sh
+swift run blumey-render blumey out.png --time 1000 --size 1600x900
+```
+
+Print frame rate, CPU and GPU use while the app runs:
+
+```sh
+BLUMEY_STATS=1 build/Blumey.app/Contents/MacOS/Blumey
+```
+
+| Folder | What it holds |
+| --- | --- |
+| `Sources/GraditarKit` | The graditar port: a seed becomes colours |
+| `Sources/GradientRenderer` | Colour ordering, motion, the GPU code and an AppKit view |
+| `Sources/BlumeyApp` | The prototype window |
+| `Sources/blumey-render` | The command-line renderer |
+
 ## License
 
 MIT
