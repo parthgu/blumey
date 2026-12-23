@@ -50,6 +50,15 @@ public final class GradientView: NSView {
         }
     }
 
+    /// Set this to draw only when `drawFrame` is called. Screensavers need it: they
+    /// run in a window that macOS shows on their behalf, where the usual signals
+    /// about the display and being visible can't be relied on.
+    public var isDrivenByHand = false {
+        didSet { updateLink() }
+    }
+
+    public func drawFrame() { draw(inStepWithWindow: false) }
+
     /// 60 is plenty for slow motion, even on a 120 Hz screen. 30 halves the CPU
     /// and GPU work, and only fast, tight edges look any different.
     public var frameRate = 60 {
@@ -108,7 +117,7 @@ public final class GradientView: NSView {
 
     @objc private func updateLink() {
         let isVisible = window?.occlusionState.contains(.visible) == true
-        link?.isPaused = !(isVisible && (!isPaused || needsFrame || canvas.isFading))
+        link?.isPaused = isDrivenByHand || !(isVisible && (!isPaused || needsFrame || canvas.isFading))
     }
 
     private func updateFrameRate() {
