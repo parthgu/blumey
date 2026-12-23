@@ -2,8 +2,10 @@ import GradientRenderer
 import SwiftUI
 
 /// Temporary controls for the wallpaper, until the menu bar panel exists.
+/// They cover everything in the menu, because the menu bar icon can be out of reach.
 struct AdjustView: View {
     @Bindable var model: AppModel
+    let delegate: AppDelegate
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -27,6 +29,22 @@ struct AdjustView: View {
                 Spacer()
                 Button("Reset") { model.resetTuning() }.controlSize(.small)
             }
+            Divider()
+            HStack {
+                Button(model.isPausedByUser ? "Resume" : "Pause") { model.isPausedByUser.toggle() }
+                Toggle("Pause on Battery", isOn: $model.pausesOnBattery)
+                Spacer()
+                Button("Quit Blumey") { NSApp.terminate(nil) }
+            }
+            HStack {
+                Button("Use as System Wallpaper") { delegate.useAsSystemWallpaper() }
+                if model.hasStill {
+                    Button("Restore Previous Wallpaper") { delegate.restoreSystemWallpaper() }
+                }
+            }
+            Text("Sets this frame as your normal wallpaper, which the lock screen shows too.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .tint(.gray)
         .padding(16)
