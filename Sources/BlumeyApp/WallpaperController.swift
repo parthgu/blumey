@@ -11,9 +11,9 @@ final class WallpaperController {
     private var monitor: SystemMonitor?
     private var stillUpdate: Task<Void, Never>?
 
-    init(model: AppModel) throws {
+    init(model: AppModel, renderer: GradientRenderer) {
         self.model = model
-        renderer = try GradientRenderer()
+        self.renderer = renderer
         monitor = SystemMonitor { [weak model] in model?.conditions = $0 }
 
         let center = NotificationCenter.default
@@ -34,6 +34,11 @@ final class WallpaperController {
                 self?.matchDisplays()
                 self?.updateStillsSoon()
             }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateStillsSoon() }
         }
         matchDisplays()
         follow()
@@ -82,6 +87,18 @@ final class WallpaperController {
         }
     }
 
+    /// What the main display shows right now, at its full size.
+    func currentImage() throws -> CGImage {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first, let id = screen.displayID, let window = windows[id]
+        else { throw CocoaError(.featureUnsupported) }
+        return try image(of: window, on: screen)
+    }
+
+    private func image(of window: WallpaperWindow, on screen: NSScreen) throws -> CGImage {
+        let pixels = screen.convertRectToBacking(screen.frame).size
+        return try window.gradient.currentFrame(width: Int(pixels.width), height: Int(pixels.height))
+    }
+
     // MARK: Lock screen
 
     /// Everything that decides what a still looks like, apart from the moment.
@@ -92,6 +109,7 @@ final class WallpaperController {
 
     func showOnLockScreen() async throws {
         model.showsOnLockScreen = true
+        still.forget()
         do {
             try await updateStills()
         } catch {
@@ -105,42 +123,38 @@ final class WallpaperController {
         try still.restore()
     }
 
-    /// Waits for typing and dragging to finish before making new stills.
+    /// Waits for typing, dragging and hurried changes of Space to finish.
     private func updateStillsSoon() {
         stillUpdate?.cancel()
-        guard model.showsOnLockScreen else { return }
         stillUpdate = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled, let self else { return }
-            if still.wasReplaced() {
-                still.forget()
-                model.showsOnLockScreen = false
-                return
-            }
             do {
-                try await updateStills()
+                if model.showsOnLockScreen { try await updateStills() } else { try still.restore() }
             } catch {
-                // The last still stays in place, and the next change tries again.
-                NSLog("Blumey could not update the lock screen: \(error)")
+                // What is there stays in place, and the next change tries again.
+                NSLog("Blumey could not update the system wallpaper: \(error)")
             }
         }
     }
 
     private func updateStills() async throws {
         let look = look
-        for screen in NSScreen.screens where still.needsUpdate(on: screen, look: look) {
-            guard let id = screen.displayID, let window = windows[id] else { continue }
-            let pixels = screen.convertRectToBacking(screen.frame).size
-            let image = try window.gradient.currentFrame(width: Int(pixels.width), height: Int(pixels.height))
-            let file = try await still.write(image, displayID: id)
-            // Things may have changed while the file was being written.
-            guard model.showsOnLockScreen, look == self.look else {
-                try? FileManager.default.removeItem(at: file)
-                return
+        for screen in NSScreen.screens {
+            guard let id = screen.displayID, let window = windows[id], window.isOnCurrentSpace else { continue }
+            switch still.need(on: screen, displayID: id, look: look) {
+            case .nothing: break
+            case .existing(let file): try still.use(file, on: screen, displayID: id, look: look)
+            case .new:
+                let file = try await still.write(image(of: window, on: screen), displayID: id)
+                // Things may have changed while the file was being written.
+                guard model.showsOnLockScreen, look == self.look, window.isOnCurrentSpace else {
+                    try? FileManager.default.removeItem(at: file)
+                    return
+                }
+                try still.use(file, on: screen, displayID: id, look: look)
             }
-            try still.use(file, on: screen, displayID: id)
         }
-        still.look = look
     }
 }
 
@@ -168,6 +182,12 @@ final class WallpaperWindow: NSWindow {
         contentView = view
         setFrame(screen.frame, display: true)
         orderFrontRegardless()
+    }
+
+    /// False on a full-screen app's Space, which has no desktop to look after.
+    var isOnCurrentSpace: Bool {
+        let list = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(windowNumber)) as? [[String: Any]]
+        return list?.first?[kCGWindowIsOnscreen as String] as? Bool ?? false
     }
 
     override var canBecomeKey: Bool { false }

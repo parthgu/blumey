@@ -6,6 +6,10 @@ import UniformTypeIdentifiers
 ///
 /// The system wallpaper is what shows on the lock screen and after Blumey quits,
 /// and macOS picks light or dark menu bar text from it.
+///
+/// macOS keeps a wallpaper for every Space, and an app can only read and change
+/// the one being looked at. So nothing here is ever finished: each Space has to
+/// be put right when the user arrives on it.
 @MainActor
 final class StillWallpaper {
     /// The parts of macOS this touches, replaceable in tests.
@@ -43,16 +47,17 @@ final class StillWallpaper {
         self.system = system
     }
 
-    /// The wallpaper each display had before, by display number.
+    /// The wallpaper each display had before, by display number. Kept after they
+    /// are put back, for the Spaces that have not been visited since.
     private var previous: [String: String] {
         get { defaults.dictionary(forKey: "previousWallpapers") as? [String: String] ?? [:] }
         set { defaults.set(newValue.isEmpty ? nil : newValue, forKey: "previousWallpapers") }
     }
 
-    /// The seed and settings of the stills in use.
-    var look: String? {
-        get { defaults.string(forKey: "stillLook") }
-        set { defaults.set(newValue, forKey: "stillLook") }
+    /// The seed and settings of each display's still.
+    private var looks: [String: String] {
+        get { defaults.dictionary(forKey: "stillLooks") as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: "stillLooks") }
     }
 
     // MARK: Questions
@@ -65,17 +70,20 @@ final class StillWallpaper {
         }
     }
 
-    /// True when the user has picked another wallpaper since we set ours.
-    func wasReplaced() -> Bool {
-        system.screens().contains { screen in
-            guard let id = screen.displayID, let now = system.current(screen) else { return false }
-            return previous["\(id)"] != nil && !isOurs(now)
-        }
+    enum Need: Equatable {
+        case nothing
+        /// The current still exists, but this Space doesn't show it yet.
+        case existing(URL)
+        case new
     }
 
-    func needsUpdate(on screen: NSScreen, look: String) -> Bool {
-        guard let now = system.current(screen), isOurs(now) else { return true }
-        return look != self.look
+    /// What the Space on this display needs in order to show `look`.
+    func need(on screen: NSScreen, displayID: CGDirectDisplayID, look: String) -> Need {
+        let now = system.current(screen)
+        // Not ours, and not the one we replaced: someone chose it, so leave it.
+        if let now, !isOurs(now), let known = previous["\(displayID)"], known != now.path { return .nothing }
+        guard looks["\(displayID)"] == look, let latest = files(of: displayID).first else { return .new }
+        return now?.lastPathComponent == latest.lastPathComponent ? .nothing : .existing(latest)
     }
 
     // MARK: Changes
@@ -85,40 +93,35 @@ final class StillWallpaper {
         // macOS remembers wallpapers by file name, so each still needs a new one.
         let url = stills.appending(path: "\(displayID)-\(UUID().uuidString).png")
         try FileManager.default.createDirectory(at: stills, withIntermediateDirectories: true)
-        try await Task.detached {
-            guard let file = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
-            else { throw CocoaError(.fileWriteUnknown) }
-            CGImageDestinationAddImage(file, image, nil)
-            guard CGImageDestinationFinalize(file) else { throw CocoaError(.fileWriteUnknown) }
-        }.value
+        try await Task.detached { try image.writePNG(to: url) }.value
         return url
     }
 
-    func use(_ still: URL, on screen: NSScreen, displayID: CGDirectDisplayID) throws {
+    func use(_ still: URL, on screen: NSScreen, displayID: CGDirectDisplayID, look: String) throws {
         let old = system.current(screen)
         if let old, !isOurs(old) {
             keepCopy(of: old, for: "\(displayID)")
             previous["\(displayID)"] = old.path
         }
         try system.set(still, screen)
-        if let old, isOurs(old) {
-            try? FileManager.default.removeItem(at: old)
+        looks["\(displayID)"] = look
+        for file in files(of: displayID) where file.lastPathComponent != still.lastPathComponent {
+            try? FileManager.default.removeItem(at: file)
         }
     }
 
-    /// Puts the old wallpapers back, from our copy if the original is gone.
+    /// Puts the old wallpapers back on the Spaces being looked at, from our copy
+    /// if the original is gone.
     func restore() throws {
         var lost: Lost?
-        let records = previous
         for screen in system.screens() {
             guard let id = screen.displayID else { continue }
-            defer { previous["\(id)"] = nil }
             // If the user has since picked another wallpaper, leave it alone.
             guard let still = system.current(screen), isOurs(still) else { continue }
 
             // A display's number can change when it is plugged in again.
-            let key = records["\(id)"] != nil ? "\(id)" : records.keys.sorted().first
-            guard let key, let path = records[key] else {
+            let key = previous["\(id)"] != nil ? "\(id)" : previous.keys.sorted().first
+            guard let key, let path = previous[key] else {
                 lost = Lost()
                 continue
             }
@@ -132,12 +135,19 @@ final class StillWallpaper {
         if let lost { throw lost }
     }
 
-    /// Stops tracking the old wallpapers, leaving what is on screen alone.
+    /// Starts over, so that whatever is on screen counts as the old wallpaper.
     func forget() {
         previous = [:]
     }
 
     // MARK: Files
+
+    /// Our stills for a display. There is only ever one, except while changing it.
+    private func files(of displayID: CGDirectDisplayID) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: stills.path)) ?? [])
+            .filter { $0.hasPrefix("\(displayID)-") }
+            .map { stills.appending(path: $0) }
+    }
 
     private func copy(of path: String, for key: String) -> URL {
         copies.appending(path: "\(key)-\((path as NSString).lastPathComponent)")
@@ -161,5 +171,14 @@ final class StillWallpaper {
 
     private func contains(_ folder: URL, _ url: URL) -> Bool {
         url.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path
+    }
+}
+
+extension CGImage {
+    func writePNG(to url: URL) throws {
+        guard let file = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
+        else { throw CocoaError(.fileWriteUnknown) }
+        CGImageDestinationAddImage(file, self, nil)
+        guard CGImageDestinationFinalize(file) else { throw CocoaError(.fileWriteUnknown) }
     }
 }

@@ -58,7 +58,7 @@ Graditar resolves a seed into eight traits. Blumey keeps them and adds two:
 
 - **Same seed, same palette.** The Swift port must match graditar for a given `ALGORITHM_VERSION`. `Tests/Fixtures/graditar-v1.json` holds expected results from the npm package.
 - **Motion is seeded too.** Time comes from the wall clock, so two Macs on one seed show the same picture at the same moment.
-- **Shareable.** "Copy link" gives a web link for the seed, and `blumey://` links open in the app.
+- **Shareable.** "Copy link" gives a web link for the seed, `https://blumey.app/?seed=ada`, and `blumey://open?seed=ada` opens in the app.
 
 ## Features
 
@@ -74,8 +74,9 @@ Graditar resolves a seed into eight traits. Blumey keeps them and adds two:
 - Live preview, current seed and mode picker.
 - A seed field that changes the wallpaper as you type.
 - Shuffle, Previous and Favourites.
-- Sliders for speed, flow and tone.
+- Sliders for speed, flow and tone. The middle is always the seed's own value. Tone moves graditar's tone trait, so the colours stay ones graditar can make.
 - Copy link, Save as image and Pause.
+- Opening Blumey again shows the panel in the top right corner, because a full menu bar can hide the icon behind the notch.
 
 **Screensaver**
 

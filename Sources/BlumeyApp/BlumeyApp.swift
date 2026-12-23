@@ -1,15 +1,43 @@
 import AppKit
+import GradientRenderer
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Blumey lives in the menu bar and draws behind the desktop icons.
+///
+/// It starts up the AppKit way. SwiftUI's own `App` insists on having a window
+/// to open, and Blumey has none.
 @main
-struct BlumeyApp: App {
-    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+enum BlumeyApp {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.mainMenu = menu()
+        // The app only keeps a weak reference to its delegate.
+        withExtendedLifetime(delegate) { app.run() }
+    }
 
-    var body: some Scene {
-        MenuBarExtra("Blumey", systemImage: "circle.bottomhalf.filled") {
-            BlumeyMenu(model: delegate.model, delegate: delegate)
+    /// Never seen, but it is what makes copy, paste, undo and quit work from the
+    /// keyboard.
+    @MainActor private static func menu() -> NSMenu {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        let blumey = NSMenu(title: "Blumey")
+        blumey.addItem(withTitle: "Quit Blumey", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+
+        let menu = NSMenu()
+        for part in [blumey, edit] {
+            let item = NSMenuItem()
+            item.submenu = part
+            menu.addItem(item)
         }
+        return menu
     }
 }
 
@@ -17,13 +45,15 @@ struct BlumeyApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var wallpaper: WallpaperController?
-    private var adjustWindow: NSWindow?
+    private var panel: PanelController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Info.plist says the same. This covers `swift run`, outside an app bundle.
         NSApp.setActivationPolicy(.accessory)
         do {
-            wallpaper = try WallpaperController(model: model)
+            let renderer = try GradientRenderer()
+            wallpaper = WallpaperController(model: model, renderer: renderer)
+            panel = PanelController(model: model, renderer: renderer, delegate: self)
         } catch {
             let alert = NSAlert()
             alert.messageText = "Blumey can't draw on this Mac"
@@ -33,24 +63,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Opening Blumey again while it runs shows its window. A full menu bar can
+    /// Opening Blumey again while it runs shows the panel. A full menu bar can
     /// push the icon behind the notch, and macOS gives no sign that it did.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showAdjustWindow()
+        panel?.show()
         return false
     }
 
-    func showAdjustWindow() {
-        if adjustWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: AdjustView(model: model, delegate: self)))
-            window.title = "Blumey"
-            window.styleMask = [.titled, .closable]
-            window.isReleasedWhenClosed = false
-            window.center()
-            adjustWindow = window
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if let seed = urls.lazy.compactMap(SeedLink.seed).first { model.show(seed) }
+    }
+
+    func saveImage() {
+        guard let wallpaper else { return }
+        do {
+            let image = try wallpaper.currentImage()
+            let dialog = NSSavePanel()
+            dialog.allowedContentTypes = [.png]
+            dialog.nameFieldStringValue = "blumey-\(model.seed.fileNameSafe).png"
+            NSApp.activate()
+            dialog.begin { [weak self] answer in
+                guard answer == .OK, let url = dialog.url else { return }
+                do { try image.writePNG(to: url) } catch { self?.show(error) }
+            }
+        } catch {
+            show(error)
         }
+    }
+
+    func show(_ error: Error) {
         NSApp.activate()
-        adjustWindow?.makeKeyAndOrderFront(nil)
+        NSAlert(error: error).runModal()
     }
 
     /// The Show on Lock Screen switch.
@@ -73,8 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try wallpaper.removeFromLockScreen()
                 }
             } catch {
-                NSApp.activate()
-                NSAlert(error: error).runModal()
+                show(error)
             }
         }
     }
@@ -93,27 +135,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-private struct BlumeyMenu: View {
-    @Bindable var model: AppModel
-    let delegate: AppDelegate
-
-    var body: some View {
-        Text(model.seed.isEmpty ? "Empty seed" : String(model.seed.prefix(40)))
-        if let reason = model.pauseReason {
-            Text(reason.label)
-        }
-        Divider()
-        Button(model.isPausedByUser ? "Resume" : "Pause") { model.isPausedByUser.toggle() }
-        Toggle("Pause on Battery", isOn: $model.pausesOnBattery)
-        Divider()
-        Button("Shuffle") { model.shuffle() }
-        Button("Daily") { model.customSeed = nil }
-            .disabled(model.customSeed == nil)
-        Button("Adjust…") { delegate.showAdjustWindow() }
-        Divider()
-        Toggle("Show on Lock Screen", isOn: delegate.showsOnLockScreen)
-        Divider()
-        Button("Quit Blumey") { NSApp.terminate(nil) }
-            .keyboardShortcut("q")
+extension String {
+    /// Short, and without the characters that mean something in a path.
+    var fileNameSafe: String {
+        let clean = map { "/:\\".contains($0) || $0.isNewline ? "-" : $0 }.prefix(60)
+        return clean.isEmpty ? "empty" : String(clean)
     }
 }
