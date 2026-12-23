@@ -1,0 +1,147 @@
+import CoreGraphics
+import Foundation
+import GraditarKit
+import Metal
+
+/// A seed prepared for drawing: its colours as a small texture, and its motion.
+public struct Scene {
+    public let seed: String
+    public let spec: GraditarSpec
+    let flow: Flow
+    let palette: MTLTexture
+}
+
+public enum RendererError: Error {
+    case noGPU
+    case outOfMemory
+}
+
+/// Draws a scene in two passes: the soft colour field at low resolution, then a
+/// smooth enlargement with grain at full resolution.
+public final class GradientRenderer {
+    public let device: MTLDevice
+    let queue: MTLCommandQueue
+    private let fieldPipeline: MTLRenderPipelineState
+    private let finishPipeline: MTLRenderPipelineState
+    private var small: MTLTexture?
+
+    public static let pixelFormat = MTLPixelFormat.bgra8Unorm
+    public static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+    /// Longest side of the low-resolution pass.
+    static let fieldSize = 640
+
+    public init() throws {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
+            throw RendererError.noGPU
+        }
+        self.device = device
+        self.queue = queue
+        let library = try device.makeLibrary(source: shaderSource, options: nil)
+        func pipeline(_ name: String, _ format: MTLPixelFormat) throws -> MTLRenderPipelineState {
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = library.makeFunction(name: "fullscreen")
+            d.fragmentFunction = library.makeFunction(name: name)
+            d.colorAttachments[0].pixelFormat = format
+            return try device.makeRenderPipelineState(descriptor: d)
+        }
+        fieldPipeline = try pipeline("field", .rgba16Float)
+        finishPipeline = try pipeline("finish", Self.pixelFormat)
+    }
+
+    public func makeScene(seed: String) throws -> Scene {
+        let spec = GraditarSpec(seed: seed)
+        let palette = Palette(spec)
+        let (width, height) = (192, 33)
+        let d = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Unorm, width: width, height: height, mipmapped: false)
+        d.usage = .shaderRead
+        guard let texture = device.makeTexture(descriptor: d) else { throw RendererError.outOfMemory }
+        var pixels: [UInt16] = []
+        pixels.reserveCapacity(width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let color = palette.color(
+                    position: Double(x) / Double(width - 1),
+                    shade: Double(y) / Double(height - 1) * 2 - 1)
+                pixels += color.encodedSRGB.map { UInt16(($0 * 65535).rounded()) }
+                pixels.append(65535)
+            }
+        }
+        texture.replace(
+            region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
+            withBytes: pixels, bytesPerRow: width * 8)
+        return Scene(
+            seed: seed, spec: spec, flow: Flow(seed: seed, spec: spec, palette: palette),
+            palette: texture)
+    }
+
+    /// Adds the drawing commands for one frame. `time` already includes speed.
+    func encode(_ scene: Scene, time: Double, tuning: Tuning, into target: MTLTexture, _ buffer: MTLCommandBuffer) {
+        guard let small = smallTexture(for: target) else { return }
+        var uniforms = scene.flow.uniforms(
+            time: time, width: target.width, height: target.height, tuning: tuning)
+
+        func pass(_ pipeline: MTLRenderPipelineState, from source: MTLTexture, to target: MTLTexture) {
+            let d = MTLRenderPassDescriptor()
+            d.colorAttachments[0].texture = target
+            d.colorAttachments[0].loadAction = .dontCare
+            d.colorAttachments[0].storeAction = .store
+            guard let encoder = buffer.makeRenderCommandEncoder(descriptor: d) else { return }
+            encoder.setRenderPipelineState(pipeline)
+            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+            encoder.setFragmentTexture(source, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            encoder.endEncoding()
+        }
+        pass(fieldPipeline, from: scene.palette, to: small)
+        pass(finishPipeline, from: small, to: target)
+    }
+
+    private func smallTexture(for target: MTLTexture) -> MTLTexture? {
+        let scale = min(1, Double(Self.fieldSize) / Double(max(target.width, target.height)))
+        // Steps of 16 avoid a new texture for every pixel of a window resize.
+        func side(_ v: Int) -> Int { max(16, Int((Double(v) * scale / 16).rounded(.up)) * 16) }
+        let (w, h) = (side(target.width), side(target.height))
+        if let small, small.width == w, small.height == h { return small }
+        let d = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float, width: w, height: h, mipmapped: false)
+        d.usage = [.renderTarget, .shaderRead]
+        d.storageMode = .private
+        small = device.makeTexture(descriptor: d)
+        return small
+    }
+
+    /// Draws one frame to an image.
+    public func image(
+        seed: String, time: Double, width: Int, height: Int, tuning: Tuning = Tuning()
+    ) throws -> CGImage {
+        let scene = try makeScene(seed: seed)
+        let d = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
+        d.usage = .renderTarget
+        d.storageMode = .shared
+        guard let target = device.makeTexture(descriptor: d), let buffer = queue.makeCommandBuffer() else {
+            throw RendererError.outOfMemory
+        }
+        encode(scene, time: time * tuning.speed, tuning: tuning, into: target, buffer)
+        buffer.commit()
+        buffer.waitUntilCompleted()
+        if let error = buffer.error { throw error }
+
+        let rowBytes = width * 4
+        var data = Data(count: rowBytes * height)
+        data.withUnsafeMutableBytes {
+            target.getBytes(
+                $0.baseAddress!, bytesPerRow: rowBytes,
+                from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+        guard let provider = CGDataProvider(data: data as CFData),
+            let image = CGImage(
+                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                bytesPerRow: rowBytes, space: Self.colorSpace, bitmapInfo: CGBitmapInfo(rawValue: info),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { throw RendererError.outOfMemory }
+        return image
+    }
+}
