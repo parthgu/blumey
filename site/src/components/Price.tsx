@@ -11,7 +11,7 @@ export function Price({ children }: { children: ReactNode }) {
       {children}
       <p className="tag">pricing</p>
       <h2 className="title">free.</h2>
-      <p className="lead">open source</p>
+      <p className="lead">(and open source)</p>
 
       <div className="window">
         <div className="lights" aria-hidden><i /><i /><i /></div>
