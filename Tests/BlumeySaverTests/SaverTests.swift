@@ -53,9 +53,10 @@ final class SaverTests: XCTestCase {
     /// macOS starts a screensaver unseen when it is chosen, and never stops it.
     func testHoldsStillOnceSomebodyUsesTheMac() throws {
         let saver = try XCTUnwrap(BlumeySaverView(frame: NSRect(x: 0, y: 0, width: 800, height: 500), isPreview: false))
-        var uptime = 1000.0, lastInput = 999.0
+        var uptime = 1000.0, lastInput = 999.0, isRealOneUp = true
         saver.uptime = { uptime }
         saver.secondsSinceInput = { uptime - lastInput }
+        saver.isRealOneUp = { isRealOneUp }
         func frame(at time: Double) {
             uptime = time
             saver.forgetLook()
@@ -65,8 +66,13 @@ final class SaverTests: XCTestCase {
         lastInput = 1003
         frame(at: 1010)
         XCTAssertFalse(saver.isHeld, "a nudge of the mouse just after starting it by hand")
+        lastInput = 1100
+        frame(at: 1101)
+        XCTAssertFalse(saver.isHeld, "a touch while the Mac is locked, with the real one still up")
+        isRealOneUp = false
+        saver.startAnimation()
         frame(at: 9000)
-        XCTAssertFalse(saver.isHeld, "hours without a touch: the real thing")
+        XCTAssertFalse(saver.isHeld, "hours without a touch")
         lastInput = 9001
         frame(at: 9002)
         XCTAssertTrue(saver.isHeld)

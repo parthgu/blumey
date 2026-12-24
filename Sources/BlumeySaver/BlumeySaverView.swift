@@ -18,10 +18,15 @@ public final class BlumeySaverView: ScreenSaverView {
     /// Uptime when it last began, and whether it has stopped drawing since.
     private var began = 0.0
     private(set) var isHeld = false
-    // Both leave out time spent asleep. Tests replace them.
+    // Tests replace these. The first two leave out time spent asleep.
     var uptime = { ProcessInfo.processInfo.systemUptime }
     var secondsSinceInput = {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    }
+    var isRealOneUp = {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool == true
+            || !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.ScreenSaver.Engine").isEmpty
     }
 
     public override init?(frame: NSRect, isPreview: Bool) {
@@ -67,11 +72,11 @@ public final class BlumeySaverView: ScreenSaverView {
         gradient.drawFrame()
     }
 
-    /// Choosing a screensaver in System Settings makes macOS start it at full size
-    /// behind the scenes, and leave it running for hours. Nothing in here
-    /// can see that. But a real screensaver goes away at the first touch, so if
-    /// somebody has used the Mac well after this began, nobody is looking at it.
-    private var isForgotten: Bool { uptime() - secondsSinceInput() > began + 30 }
+    /// Opening the screensaver settings makes macOS start the chosen one at full
+    /// size behind the scenes, and leave it running for hours. Its window looks the
+    /// same from in here as the real one's, so go by what is happening on the Mac.
+    /// The real one goes away at the first touch, or stays up while it is locked.
+    private var isForgotten: Bool { uptime() - secondsSinceInput() > began + 30 && !isRealOneUp() }
 
     /// Stops drawing and keeps the last picture, in case it is in a preview.
     private func hold() {
