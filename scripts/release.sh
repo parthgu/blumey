@@ -5,7 +5,7 @@
 #   ./scripts/release.sh --test 1.0    all but Apple's part, which needs no
 #                                      account. Other Macs will refuse it.
 #
-# It publishes nothing: it ends by saying how to. The README has the setup.
+# It publishes nothing: it ends by saying how to. docs/development.md has the setup.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -33,11 +33,11 @@ if ! $testing; then
 
     found="$(security find-identity -v -p codesigning | grep '"Developer ID Application: ' || true)"
     sign_as="${BLUMEY_SIGN_AS:-$(echo "$found" | awk '{ print $2 }')}"
-    [ -n "$sign_as" ] || fail "No Developer ID Application certificate on this Mac. See Release in the README."
+    [ -n "$sign_as" ] || fail "No Developer ID Application certificate on this Mac. See Release in docs/development.md."
     [ "$(echo "$sign_as" | wc -l)" -eq 1 ] || fail "More than one certificate. Set BLUMEY_SIGN_AS to the code of one:
 $found"
     xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 ||
-        fail "Can't sign in to Apple's notary service. See Release in the README."
+        fail "Can't sign in to Apple's notary service. See Release in docs/development.md."
 fi
 
 rm -rf "$out"
