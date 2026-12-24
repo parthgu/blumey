@@ -653,12 +653,6 @@ footer a:hover {
   border-radius: 0.35em;
 }
 
-/* As big beside the clock as the app's own icon is. */
-.menu-bar .bead svg {
-  width: 1.4em;
-  height: 1.4em;
-}
-
 .bead[data-open] {
   background: rgb(0 0 0 / 0.2);
 }

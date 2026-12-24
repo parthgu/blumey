@@ -38,11 +38,10 @@ export const CloseIcon = () => (
   </svg>
 );
 
-/** Blumey in a menu bar: the app icon without its colours. The app draws the same shape. */
+/** The icon in the menu bar: a ring half full, with a wave rolling through it. */
 export const BlumeyIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden fill="currentColor">
-    <path opacity="0.35" d="M5 1h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4zm4 2a6 6 0 1 0 0 12A6 6 0 0 0 9 3z" />
-    <path d="M3.6 6.38C5.7 6.36 7.8 5.52 9.78 5.1S12 4.56 13.02 4.55A6 6 0 0 0 3.6 6.38zM13.98 5.65C12.6 7.5 10.8 8.52 9 9.9S6.18 12.6 6.24 14.33A6 6 0 0 0 13.98 5.65z" />
-    <path opacity="0.7" d="M3.15 7.67C4.5 7.2 6 7.08 6.9 7.2C7.56 7.32 6.9 8.1 6.18 9S4.68 10.8 3.74 11.88A6 6 0 0 1 3.15 7.67z" />
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="currentColor">
+    <circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M14.08 6C12.2 3.4 10.2 4.6 8.5 7.8S4.8 12 1.68 7A6.4 6.4 0 1 0 14.08 6z" />
   </svg>
 );

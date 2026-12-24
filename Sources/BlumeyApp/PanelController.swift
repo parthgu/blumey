@@ -19,7 +19,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         self.delegate = delegate
         super.init()
         guard let button = item.button else { return }
-        button.image = .menuBarIcon
+        button.image = .menuBarWave
         button.target = self
         button.action = #selector(toggle)
         button.sendAction(on: .leftMouseDown)
