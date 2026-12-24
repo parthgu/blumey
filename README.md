@@ -4,7 +4,7 @@ A living gradient wallpaper for Mac, grown from a word.
 
 Type a word and your desktop becomes a slowly flowing gradient. The same word always gives the same colours. Colours come from [graditar](https://graditar.dev).
 
-**Status:** early development. The wallpaper runs, but there is nothing to download yet.
+**[Download for Mac](https://github.com/parthgu/blumey/releases/latest)**. Free, for macOS 14 or later on Apple silicon.
 
 - [Product requirements](docs/PRD.md)
 
@@ -57,7 +57,7 @@ It works from the main branch as it is on GitHub, runs the tests first, and publ
 
 Set up once, with a paid [Apple Developer Program](https://developer.apple.com/programs/) membership:
 
-1. In Xcode, open Settings, Accounts, Manage Certificates, and add a Developer ID Application certificate.
+1. In Xcode, open Settings, Accounts, Manage Certificates, and add a Developer ID Application certificate. If Xcode says only the Account Holder can, make it on [Apple's website](https://developer.apple.com/account/resources/certificates/add) instead.
 2. Make an app-specific password at [account.apple.com](https://account.apple.com), under Sign-In and Security.
 3. Keep it in the keychain, where the script looks for it. This asks for the password:
 
