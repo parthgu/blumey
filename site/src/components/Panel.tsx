@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { MIDDLE } from "@/gradient/flow";
+import { useEffect, useRef, useState } from "react";
 import type { Blumey } from "@/lib/useBlumey";
 import { Gradient } from "./Gradient";
 import { Thumbnail } from "./Thumbnail";
@@ -19,6 +18,8 @@ function positionOf([low, middle, high]: readonly number[], v: number) {
   return v < middle ? (v - low) / (middle - low) / 2 : 0.5 + (v - middle) / (high - middle) / 2;
 }
 
+const ARROWS: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+
 interface Props {
   blumey: Blumey;
   onSave: () => void;
@@ -28,6 +29,9 @@ interface Props {
 export function Panel({ blumey, onSave }: Props) {
   const { shown, tuning, isPaused } = blumey;
   const [isCopied, setCopied] = useState(false);
+  /** An empty field means Daily, but the date must not jump in while someone is typing. */
+  const [isCleared, setCleared] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
   const isDaily = shown === blumey.today;
   const isFavourite = blumey.favourites.includes(shown);
   const isTuned = tuning.speed !== 1 || tuning.flow !== 1 || tuning.tone !== 0;
@@ -37,6 +41,15 @@ export function Panel({ blumey, onSave }: Props) {
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [isCopied]);
+
+  // A new favourite goes to the front, which may have scrolled away. This moves
+  // the row and never the page.
+  useEffect(() => {
+    const picked = row.current?.querySelector("[aria-pressed=true]")?.getBoundingClientRect();
+    if (!row.current || !picked) return;
+    const { left, right } = row.current.getBoundingClientRect();
+    row.current.scrollLeft += Math.min(0, picked.left - left - 4) + Math.max(0, picked.right - right + 4);
+  }, [shown, isFavourite]);
 
   return (
     <div className="app-panel">
@@ -48,15 +61,21 @@ export function Panel({ blumey, onSave }: Props) {
         <input
           aria-label="Seed"
           placeholder="Type anything"
-          value={shown}
+          value={isCleared && !blumey.seed ? "" : shown}
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"
           enterKeyHint="done"
-          onChange={(event) => blumey.type(event.target.value)}
-          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-          onBlur={blumey.finishTyping}
+          onChange={(event) => {
+            setCleared(!event.target.value);
+            blumey.type(event.target.value);
+          }}
+          onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && event.currentTarget.blur()}
+          onBlur={() => {
+            setCleared(false);
+            blumey.finishTyping();
+          }}
         />
         <button
           aria-label={isFavourite ? "Remove from Favourites" : "Add to Favourites"}
@@ -85,11 +104,11 @@ export function Panel({ blumey, onSave }: Props) {
       </div>
 
       <hr />
-      <div className="app-favourites">
+      <div className="app-favourites" ref={row}>
         {blumey.favourites.length === 0 && <p className="app-caption m-auto">No favourites yet. The star keeps one.</p>}
         {blumey.favourites.map((seed) => (
           <button key={seed} aria-pressed={seed === shown} onClick={() => blumey.show(seed)}>
-            <Thumbnail seed={seed} />
+            <Thumbnail seed={seed} tone={Math.round(tuning.tone * 10) / 10} />
             <span>{seed}</span>
           </button>
         ))}
@@ -107,6 +126,14 @@ export function Panel({ blumey, onSave }: Props) {
               step={0.005}
               value={positionOf(SCALES[name], tuning[name])}
               onChange={(event) => blumey.tune({ [name]: valueAt(SCALES[name], Number(event.target.value)) })}
+              onKeyDown={(event) => {
+                // One press has to be enough to leave the notch in the middle.
+                const way = ARROWS[event.key];
+                if (!way || event.metaKey || event.ctrlKey || event.altKey) return;
+                event.preventDefault();
+                const next = positionOf(SCALES[name], tuning[name]) + way * 0.05;
+                blumey.tune({ [name]: valueAt(SCALES[name], Math.min(1, Math.max(0, next))) });
+              }}
             />
           </label>
         ))}
