@@ -15,14 +15,31 @@ public final class BlumeySaverView: ScreenSaverView {
     private var look = SharedLook()
     private var lookedAt = Date.distantPast
 
+    /// Uptime when it last began, and whether it has stopped drawing since.
+    private var began = 0.0
+    private(set) var isHeld = false
+    // Tests replace these. The first two leave out time spent asleep.
+    var uptime = { ProcessInfo.processInfo.systemUptime }
+    var secondsSinceInput = {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    }
+    var isRealOneUp = {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool == true
+            || !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.ScreenSaver.Engine").isEmpty
+    }
+
     public override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
         wantsLayer = true
         layer?.backgroundColor = .black
 
-        // macOS has a long-standing fault: it forgets to stop a screensaver, and
-        // leaves it drawing unseen for days. These messages are more reliable.
+        // macOS often forgets to stop a screensaver. These messages are more
+        // reliable, but only come when the real one ran: see `isForgotten`.
         let system = DistributedNotificationCenter.default()
+        system.addObserver(
+            self, selector: #selector(resume), name: Notification.Name("com.apple.screensaver.didstart"), object: nil,
+            suspensionBehavior: .deliverImmediately)
         system.addObserver(
             self, selector: #selector(finish), name: Notification.Name("com.apple.screensaver.willstop"), object: nil,
             suspensionBehavior: .deliverImmediately)
@@ -46,13 +63,36 @@ public final class BlumeySaverView: ScreenSaverView {
 
     /// Called by the screensaver's own timer.
     public override func animateOneFrame() {
-        guard let gradient else { return }
+        guard let gradient, !isHeld else { return }
         // Now and then is enough to catch midnight or a change in the app.
-        if Date().timeIntervalSince(lookedAt) > 2 { readLook() }
+        if Date().timeIntervalSince(lookedAt) > 2 {
+            if isForgotten { return hold() }
+            readLook()
+        }
         gradient.drawFrame()
     }
 
+    /// Opening the screensaver settings makes macOS start the chosen one at full
+    /// size behind the scenes, and leave it running for hours. Its window looks the
+    /// same from in here as the real one's, so go by what is happening on the Mac.
+    /// The real one goes away at the first touch, or stays up while it is locked.
+    private var isForgotten: Bool { uptime() - secondsSinceInput() > began + 30 && !isRealOneUp() }
+
+    /// Stops drawing and keeps the last picture, in case it is in a preview.
+    private func hold() {
+        isHeld = true
+        animationTimeInterval = 60
+    }
+
+    @objc private func resume() {
+        began = uptime()
+        guard isHeld else { return }
+        isHeld = false
+        readLook()
+    }
+
     private func begin() {
+        resume()
         guard gradient == nil, let renderer = try? GradientRenderer() else { return }
         let view = GradientView(seed: SharedLook.load().seed, renderer: renderer)
         view.isDrivenByHand = true
@@ -82,6 +122,9 @@ public final class BlumeySaverView: ScreenSaverView {
         caption.stringValue = look.seed
         animationTimeInterval = 1 / Double(max(1, min(60, look.frameRate)))
     }
+
+    /// For tests: makes the next frame look again.
+    func forgetLook() { lookedAt = .distantPast }
 
     private func addCaption() {
         caption.font = .systemFont(ofSize: 13, weight: .medium)
