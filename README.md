@@ -49,7 +49,7 @@ The icon is a small scene in code, holding a real gradient from the seed `pinstr
 ## Release
 
 ```sh
-./scripts/release.sh 1.0           # makes build/release/Blumey.dmg, signed and checked by Apple
+./scripts/release.sh 1.0           # makes build/release/blumey.dmg, signed and checked by Apple
 ./scripts/release.sh --test 1.0    # a trial run that needs no Apple account
 ```
 

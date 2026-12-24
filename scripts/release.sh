@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes build/release/Blumey.dmg, the file people download.
+# Makes build/release/blumey.dmg, the file people download.
 #
 #   ./scripts/release.sh 1.0           signed, and checked by Apple
 #   ./scripts/release.sh --test 1.0    all but Apple's part, which needs no
@@ -20,7 +20,7 @@ echo "$version" | grep -Eqx '[0-9]+\.[0-9]+(\.[0-9]+)?' || fail "Usage: $0 [--te
 profile=blumey # Where notarytool keeps the sign-in, in the keychain.
 out=build/release # Not build/, where the copy in daily use may be running.
 app="$out/Blumey.app"
-dmg="$out/Blumey.dmg"
+dmg="$out/blumey.dmg"
 
 # ---- Everything that could stop it, before the slow part ----
 
@@ -101,5 +101,5 @@ SHA-256: $(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
 
 Try it first. Then, to put it on GitHub for all to see:
 
-  gh release create v$version $dmg --target $(git rev-parse HEAD) --title "Blumey $version" --generate-notes
+  gh release create v$version $dmg --target $(git rev-parse HEAD) --title "blumey $version" --generate-notes
 END
