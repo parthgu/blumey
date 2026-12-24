@@ -4,8 +4,8 @@ import XCTest
 @testable import BlumeyApp
 
 final class MenuBarIconTests: XCTestCase {
-    func testIsATintableRingHalfFullWithAWave() throws {
-        let icon = NSImage.menuBarWave
+    func testIsTheAppIconInOneColour() throws {
+        let icon = NSImage.menuBarIcon
         XCTAssertTrue(icon.isTemplate)
         XCTAssertEqual(icon.size, NSSize(width: 18, height: 18))
         XCTAssertEqual(icon.accessibilityDescription, "Blumey")
@@ -20,11 +20,12 @@ final class MenuBarIconTests: XCTestCase {
         icon.draw(in: NSRect(x: 0, y: 0, width: 36, height: 36))
         // Rows count from the top.
         func alpha(_ x: Int, _ y: Int) -> Double { Double(bitmap.colorAt(x: x, y: y)?.alphaComponent ?? -1) }
-        XCTAssertEqual(alpha(18, 4), 1, "the ring")
-        XCTAssertEqual(alpha(18, 9), 0, "empty at the top")
-        XCTAssertEqual(alpha(18, 28), 1, "full at the bottom")
-        XCTAssertEqual(alpha(10, 16), 1, "the wave is high on the left")
-        XCTAssertEqual(alpha(24, 16), 0, "and low on the right")
-        XCTAssertEqual(alpha(1, 1), 0, "the corner")
+        XCTAssertEqual(alpha(4, 18), 0.35, accuracy: 0.02, "the plate")
+        XCTAssertEqual(alpha(17, 8), 1, "the bead, above the ribbon")
+        XCTAssertEqual(alpha(23, 23), 1, "and below it")
+        XCTAssertEqual(alpha(10, 18), 0.7, accuracy: 0.02, "its lighter corner")
+        XCTAssertEqual(alpha(19, 14), 0, "the ribbon")
+        XCTAssertEqual(alpha(11, 25), 0, "on its way down")
+        XCTAssertEqual(alpha(1, 1), 0, "outside")
     }
 }
