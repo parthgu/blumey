@@ -4,8 +4,8 @@ import XCTest
 @testable import BlumeyApp
 
 final class MenuBarIconTests: XCTestCase {
-    func testIsATintableBeadWithItsReflectionCutOut() throws {
-        let icon = NSImage.menuBarBead
+    func testIsATintableRingHalfFullWithAWave() throws {
+        let icon = NSImage.menuBarWave
         XCTAssertTrue(icon.isTemplate)
         XCTAssertEqual(icon.size, NSSize(width: 18, height: 18))
         XCTAssertEqual(icon.accessibilityDescription, "Blumey")
@@ -20,9 +20,11 @@ final class MenuBarIconTests: XCTestCase {
         icon.draw(in: NSRect(x: 0, y: 0, width: 36, height: 36))
         // Rows count from the top.
         func alpha(_ x: Int, _ y: Int) -> Double { Double(bitmap.colorAt(x: x, y: y)?.alphaComponent ?? -1) }
-        XCTAssertEqual(alpha(18, 20), 1, "the glass")
-        XCTAssertEqual(alpha(18, 9), 0, "the reflection")
-        XCTAssertEqual(alpha(18, 4), 1, "the glass above the reflection")
+        XCTAssertEqual(alpha(18, 4), 1, "the ring")
+        XCTAssertEqual(alpha(18, 9), 0, "empty at the top")
+        XCTAssertEqual(alpha(18, 28), 1, "full at the bottom")
+        XCTAssertEqual(alpha(10, 16), 1, "the wave is high on the left")
+        XCTAssertEqual(alpha(24, 16), 0, "and low on the right")
         XCTAssertEqual(alpha(1, 1), 0, "the corner")
     }
 }
