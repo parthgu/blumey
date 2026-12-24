@@ -46,6 +46,27 @@ The icon is a small scene in code, holding a real gradient from the seed `pinstr
 ./scripts/draw-icon.sh     # the layers in Design/Blumey.icon, and PNGs for the website
 ```
 
+## Release
+
+```sh
+./scripts/release.sh 1.0           # makes build/release/Blumey.dmg, signed and checked by Apple
+./scripts/release.sh --test 1.0    # a trial run that needs no Apple account
+```
+
+It works from the main branch as it is on GitHub, runs the tests first, and publishes nothing. It ends with the command that does.
+
+Set up once, with a paid [Apple Developer Program](https://developer.apple.com/programs/) membership:
+
+1. In Xcode, open Settings, Accounts, Manage Certificates, and add a Developer ID Application certificate.
+2. Make an app-specific password at [account.apple.com](https://account.apple.com), under Sign-In and Security.
+3. Keep it in the keychain, where the script looks for it. This asks for the password:
+
+   ```sh
+   xcrun notarytool store-credentials blumey --apple-id YOUR_APPLE_ACCOUNT --team-id YOUR_TEAM_ID
+   ```
+
+## Folders
+
 | Folder | What it holds |
 | --- | --- |
 | `Sources/GraditarKit` | The graditar port: a seed becomes colours |
@@ -55,6 +76,7 @@ The icon is a small scene in code, holding a real gradient from the seed `pinstr
 | `Sources/BlumeyShared` | What the app tells the screensaver, and the daily seed |
 | `Sources/blumey-render` | The command-line renderer |
 | `Sources/blumey-icon` | Draws the app icon's layers |
+| `scripts` | Building the app, making a release, drawing the icon |
 | `Design` | The icon: `Blumey.icon` for the app, and PNGs |
 | `site` | The blumey.app page: `pnpm install`, then `pnpm dev` in that folder |
 
