@@ -56,6 +56,7 @@ The icon is a small scene in code, holding a real gradient from the seed `pinstr
 | `Sources/blumey-render` | The command-line renderer |
 | `Sources/blumey-icon` | Draws the app icon's layers |
 | `Design` | The icon: `Blumey.icon` for the app, and PNGs |
+| `site` | The blumey.app page: `pnpm install`, then `pnpm dev` in that folder |
 
 ## License
 
