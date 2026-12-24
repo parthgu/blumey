@@ -1,3 +1,4 @@
+import { DownloadButton } from "./DownloadButton";
 import { CloseIcon, GithubIcon, WavesIcon } from "./icons";
 
 const GITHUB = "https://github.com/parthgu/blumey";
@@ -10,7 +11,7 @@ export function TopBar() {
       <a className="wide" href="#price">price</a>
       <a className="wide" href="#questions">questions</a>
       <a className="wide icon" href={GITHUB} aria-label="GitHub" title="github"><GithubIcon /></a>
-      <a className="glass" href="/download">download</a>
+      <DownloadButton isShort />
       <button className="menu-button" popoverTarget="menu" aria-label="Menu"><WavesIcon /><CloseIcon /></button>
       <div id="menu" className="menu" popover="auto" onClick={(event) => event.currentTarget.hidePopover()}>
         <a href="#turn">your turn</a>

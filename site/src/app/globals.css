@@ -811,6 +811,19 @@ footer a:hover {
   background: oklch(0.73 0.13 253);
 }
 
+/* Phones and tablets are worked by finger. A Mac never is. */
+@media (pointer: coarse) {
+  .on-computer {
+    display: none;
+  }
+}
+
+@media not (pointer: coarse) {
+  .on-phone {
+    display: none;
+  }
+}
+
 /* A white slot with round ends, like the search fields of early Mac OS X. */
 .field {
   display: flex;
