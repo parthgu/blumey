@@ -1,22 +1,33 @@
 import AppKit
 
 extension NSImage {
-    /// The bead of glass from the app icon in one colour: a disc with its
-    /// reflection cut out. A template, so macOS tints it to suit the menu bar.
-    static var menuBarBead: NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            NSColor.black.setFill()
-            NSBezierPath(ovalIn: NSRect(x: 1.5, y: 1.5, width: 15, height: 15)).fill()
+    /// A ring, half full, with one strong wave. A template, so macOS tints it to
+    /// suit the menu bar. The website draws the same shape in its own menu bar.
+    static var menuBarWave: NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            // Drawn around the middle, with y pointing down, and 15 points across.
+            let transform = NSAffineTransform()
+            transform.translateX(by: 9, yBy: 9)
+            transform.scale(by: 15 / 14.2)
+            transform.concat()
+            NSColor.black.set()
 
-            let (left, right) = (NSPoint(x: 4.25, y: 10.5), NSPoint(x: 13.75, y: 10.5))
-            let reflection = NSBezierPath()
-            reflection.move(to: left)
-            reflection.curve(
-                to: right, controlPoint1: NSPoint(x: 5.4, y: 16.2), controlPoint2: NSPoint(x: 12.6, y: 16.2))
-            reflection.curve(
-                to: left, controlPoint1: NSPoint(x: 11.9, y: 13.1), controlPoint2: NSPoint(x: 6.1, y: 13.1))
-            NSGraphicsContext.current?.compositingOperation = .destinationOut
-            reflection.fill()
+            let ring = NSBezierPath(ovalIn: NSRect(x: -6.4, y: -6.4, width: 12.8, height: 12.8))
+            ring.lineWidth = 1.4
+            ring.stroke()
+
+            let water = NSBezierPath()
+            water.move(to: NSPoint(x: -6.08, y: -2))
+            water.curve(
+                to: NSPoint(x: -0.5, y: -0.2),
+                controlPoint1: NSPoint(x: -4.2, y: -4.6), controlPoint2: NSPoint(x: -2.2, y: -3.4))
+            water.curve(
+                to: NSPoint(x: 6.32, y: -1),
+                controlPoint1: NSPoint(x: 1.2, y: 3), controlPoint2: NSPoint(x: 3.2, y: 4))
+            // Round the bottom of the ring, back to where the wave started.
+            water.appendArc(withCenter: .zero, radius: 6.4, startAngle: -9, endAngle: 198.2)
+            water.close()
+            water.fill()
             return true
         }
         image.isTemplate = true

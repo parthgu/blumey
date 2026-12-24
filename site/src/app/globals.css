@@ -1,0 +1,870 @@
+@import "tailwindcss";
+@import "./panel.css";
+
+@theme inline {
+  /* Inter for the page's own words. A seed can be in any language, or emoji. */
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/*
+ * A plain grey page. Colour comes from the seed, and from one blue button.
+ *
+ * One set of sizes for everything: 88 for the name, 56 for a section, 20 for what
+ * leads, 16 to read, 12 for captions. Two weights, and the same slightly tight
+ * spacing at every size.
+ */
+:root {
+  --soft: rgb(0 0 0 / 0.6);
+  /* The space between any two sections. */
+  --gap: 7rem;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: #f5f5f5;
+  color: #000;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* On everything, because a spacing in em that is inherited keeps its parent's size. */
+@layer base {
+  * {
+    letter-spacing: -0.03em;
+  }
+}
+
+:focus-visible {
+  outline: 2.5px solid #000;
+  outline-offset: 3px;
+}
+
+/* ---- Words ---- */
+
+.name {
+  font-size: 3.5rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/*
+ * What the wallpaper is made from, under the Mac that shows it. As large as fits on
+ * one line, up to the size of a title. A very long one wraps instead of shrinking away.
+ */
+.seed {
+  --most: 2.25rem;
+  margin-top: 1.25rem;
+  font-size: clamp(1.25rem, 96cqw / var(--line), var(--most));
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.title {
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+/* Like the name under a file. */
+.small {
+  color: var(--soft);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@media (min-width: 48rem) {
+  .name {
+    font-size: 5.5rem;
+  }
+
+  .seed {
+    --most: 3.5rem;
+    margin-top: 1.75rem;
+  }
+
+  .title {
+    font-size: 3.5rem;
+  }
+
+  .lead {
+    font-size: 1.25rem;
+  }
+}
+
+/* ---- The page ---- */
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: 1.5rem;
+  border-bottom: 1px solid rgb(0 0 0 / 0.07);
+  background: rgb(245 245 245 / 0.85);
+  backdrop-filter: blur(16px);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.top-bar .wide {
+  padding-block: 0.75rem;
+}
+
+.top-bar a:hover {
+  color: #000;
+}
+
+.top-bar .home {
+  margin-right: auto;
+  padding-block: 0.75rem;
+  color: #000;
+  font-weight: 500;
+}
+
+/* The same button as below, made to fit the bar. */
+.top-bar .glass {
+  height: 2rem;
+  padding-inline: 0.875rem;
+  box-shadow: inset 0 -1px 1px rgb(255 255 255 / 0.5);
+  color: #000;
+  font-size: 0.875rem;
+}
+
+.top-bar .glass::before {
+  inset-inline: 8px;
+}
+
+.menu-button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline: -0.375rem -0.75rem;
+  place-items: center;
+  color: #000;
+  cursor: pointer;
+}
+
+.menu-button svg {
+  grid-area: 1 / 1;
+}
+
+.top-bar:has(:popover-open) .menu-button svg:first-child,
+.top-bar:not(:has(:popover-open)) .menu-button svg:last-child {
+  opacity: 0;
+}
+
+/* Drops down from the bar like a menu on a Mac, with room for a thumb. */
+.menu {
+  inset: 3.75rem 0.5rem auto;
+  width: auto;
+  padding: 0.375rem 1.25rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.35),
+    0 24px 48px -12px rgb(0 0 0 / 0.35);
+}
+
+.menu a {
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  color: #000;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.menu a + a {
+  border-top: 1px dashed rgb(0 0 0 / 0.2);
+}
+
+@media (max-width: 40rem) {
+  .top-bar .wide {
+    display: none;
+  }
+}
+
+@media (min-width: 40.01rem) {
+  .top-bar .home {
+    margin-right: 0;
+  }
+
+  .top-bar .icon {
+    margin-left: auto;
+  }
+
+  .menu-button,
+  .menu {
+    display: none;
+  }
+}
+
+/* Phones too old for the menu do without it. */
+@supports not selector(:popover-open) {
+  .menu-button,
+  .menu {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --gap: 10rem;
+  }
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  padding-bottom: var(--gap);
+}
+
+/* `--s` is a pixel in the drawing of the top: the prints, and from 64rem also the Mac. */
+.hero {
+  --s: 1px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(132 * var(--s)) 1.25rem 0;
+  overflow-x: clip;
+  text-align: center;
+}
+
+.hero-mac {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 65rem;
+  margin-top: 3.5rem;
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    --s: 1.6px;
+  }
+}
+
+/* Everything beside the Mac shrinks with it, down to the width where it stops fitting. */
+@media (min-width: 64rem) {
+  .hero {
+    --s: min(1px, 100vw / 1280);
+    padding-top: 4.5rem;
+  }
+
+  .hero-mac {
+    max-width: calc(1040 * var(--s));
+  }
+}
+
+.feature {
+  display: grid;
+  max-width: 66.25rem;
+  gap: 2rem;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.feature h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.feature > :first-child p {
+  color: var(--soft);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  padding-inline: 1.25rem;
+  text-align: center;
+}
+
+.turn-mac {
+  width: 100%;
+  max-width: 48rem;
+}
+
+.price {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  padding: 5rem 1.25rem 4rem;
+  border-radius: 1.5rem 1.5rem 0 0;
+  text-align: center;
+}
+
+.price .gradient {
+  z-index: -1;
+}
+
+/* The wallpaper melts into the page below. */
+.price::after {
+  content: "";
+  position: absolute;
+  inset: 55% 0 0;
+  z-index: -1;
+  background: linear-gradient(rgb(245 245 245 / 0), #f5f5f5);
+}
+
+.price > .title {
+  margin: 1.25rem 0 0.375rem;
+}
+
+.tag {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: 999px;
+  background: linear-gradient(#fff, #e6e6e6);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.15);
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+/* A Mac window. You can just see the wallpaper through it. */
+.window {
+  width: 100%;
+  max-width: 24rem;
+  margin-top: 3rem;
+  padding: 0 4px 4px;
+  border: 1px solid rgb(0 0 0 / 0.85);
+  border-radius: 0.625rem;
+  background: rgb(255 255 255 / 0.4);
+  box-shadow: 0 30px 60px -18px rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(20px);
+}
+
+.lights {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  gap: 0.3125rem;
+  padding-left: 0.375rem;
+}
+
+.lights i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 20%, rgb(255 255 255 / 0.75), transparent 55%), var(--light);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.45);
+}
+
+.lights i:nth-child(1) { --light: #f4574f; }
+.lights i:nth-child(2) { --light: #f5b32a; }
+.lights i:nth-child(3) { --light: #2fbf3f; }
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 1.5rem 2rem;
+  border-radius: 0.375rem;
+  background: linear-gradient(#fff 35%, rgb(255 255 255 / 0.72));
+}
+
+.sheet h3 {
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.sheet hr {
+  width: 100%;
+  margin-block: 1.5rem;
+  border-top: 1px dashed rgb(0 0 0 / 0.2);
+}
+
+.amount {
+  margin-bottom: 0.25rem;
+  font-size: 4rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.includes {
+  width: 100%;
+  text-align: left;
+}
+
+.includes p {
+  color: var(--soft);
+}
+
+.includes li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.625rem;
+  font-weight: 500;
+}
+
+.questions {
+  display: grid;
+  max-width: 53rem;
+  gap: 0.5rem;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.questions .title {
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.questions details {
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.questions summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.questions summary::after {
+  content: "+";
+  font-weight: 400;
+}
+
+.questions [open] summary::after {
+  content: "–";
+}
+
+.questions details p {
+  max-width: 34rem;
+  padding: 0 1.25rem 1.25rem;
+  color: var(--soft);
+  line-height: 1.5;
+}
+
+footer {
+  display: flex;
+  max-width: 66.25rem;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: auto;
+  padding: 1.5rem 1.25rem max(2.5rem, env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(0 0 0 / 0.1);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+footer a:hover {
+  color: #000;
+}
+
+@media (min-width: 64rem) {
+  .feature {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    align-items: center;
+    gap: 4rem;
+  }
+
+  .feature h2 {
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+}
+
+/* ---- A gradient in a box ---- */
+
+.gradient,
+.gradient canvas,
+.gradient div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gradient {
+  background-size: 100% 100%;
+}
+
+.gradient canvas {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.gradient canvas[data-ready] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient canvas {
+    transition: none;
+  }
+}
+
+/* ---- Macs ---- */
+
+/*
+ * Every size is a share of the whole width, so a Mac looks the same large and small.
+ * Each corner is rounder than the one inside it by the width of the edge between
+ * them, which keeps the black around the screen even.
+ */
+.mac {
+  container-type: inline-size;
+  --rim: 0.22cqw;
+  --bezel: 1.15cqw;
+}
+
+.lid {
+  --corner: 1.5cqw;
+  position: relative;
+  width: 84cqw;
+  margin-inline: auto;
+  padding: calc(var(--bezel) + var(--rim));
+  padding-bottom: 1.9cqw;
+  background: #0b0b0b;
+  border-radius: calc(var(--corner) + var(--bezel) + var(--rim)) calc(var(--corner) + var(--bezel) + var(--rim)) 0 0;
+}
+
+/* The metal edge. */
+.lid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--rim) solid #b9babc;
+  border-radius: inherit;
+  border-bottom: 0;
+}
+
+.screen {
+  position: relative;
+  overflow: hidden;
+  background: #222;
+  aspect-ratio: 3024 / 1964;
+  border-radius: var(--corner) var(--corner) 0 0;
+}
+
+/* The notch. */
+.screen::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 10cqw;
+  height: calc(1.72cqw + 1px);
+  border-radius: 0 0 0.6cqw 0.6cqw;
+  background: #0b0b0b;
+  transform: translateX(-50%);
+}
+
+.base {
+  position: relative;
+  height: 2.5cqw;
+  border-radius: 0.3cqw 0.3cqw 2.2cqw 2.2cqw / 0.3cqw 0.3cqw 1.7cqw 1.7cqw;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 2.5%, transparent 97.5%, rgb(0 0 0 / 0.28)),
+    linear-gradient(#f1f1f2, #d3d4d6 35%, #b4b5b8 70%, #77787b);
+  box-shadow: 0 2.2cqw 2.6cqw -1.4cqw rgb(0 0 0 / 0.45);
+}
+
+/* Where a thumb goes to open it. */
+.base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 13cqw;
+  height: 1cqw;
+  border-radius: 0 0 0.9cqw 0.9cqw;
+  background: linear-gradient(90deg, #8f9093, #c9cacc 12%, #c9cacc 88%, #8f9093);
+  transform: translateX(-50%);
+}
+
+/* Sized in em, to fit a large Mac and a small one. */
+.menu-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  height: 2.15em;
+  align-items: center;
+  gap: 1.3em;
+  padding-inline: 1.1em;
+  background: rgb(255 255 255 / 0.4);
+  font: 500 0.8125rem/1 system-ui, sans-serif;
+}
+
+.menu-bar * {
+  letter-spacing: normal;
+}
+
+.mac .menu-bar {
+  padding-inline: 1.6em;
+  font-size: 0.95cqw;
+}
+
+.menu-bar svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.bead {
+  display: grid;
+  height: 1.7em;
+  margin: 0 -0.5em 0 auto;
+  padding-inline: 0.6em;
+  place-items: center;
+  border-radius: 0.35em;
+}
+
+.bead[data-open] {
+  background: rgb(0 0 0 / 0.2);
+}
+
+/* ---- What is in the pictures ---- */
+
+/* The top right corner of a screen. */
+.scene {
+  position: relative;
+  overflow: hidden;
+  height: 40.5rem;
+  border-radius: 1rem;
+  background: #ddd;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    0 20px 50px -16px rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 40rem) {
+  .scene .menu-bar > span:not(.bead, :last-child) {
+    display: none;
+  }
+}
+
+.popover {
+  position: absolute;
+  top: 2.125rem;
+  right: 0.75rem;
+  width: 20.25rem;
+  max-width: calc(100% - 1.5rem);
+}
+
+/*
+ * Small prints with a white edge. Beside the Mac where there is room, and otherwise in
+ * an arch over the name. `--x` counts from the middle of the page, `--y` from the top.
+ */
+.prints li {
+  position: absolute;
+  top: calc(var(--y) * var(--s));
+  left: calc(50% + var(--x) * var(--s));
+  width: calc(68 * var(--s));
+}
+
+.prints li:nth-child(1) { --x: -152; --y: 46; rotate: -9deg; }
+.prints li:nth-child(2) { --x: -72; --y: 20; rotate: 4deg; }
+.prints li:nth-child(3) { --x: -186; --y: 112; rotate: 5deg; }
+.prints li:nth-child(4) { --x: 12; --y: 26; rotate: -4deg; }
+.prints li:nth-child(5) { --x: 88; --y: 48; rotate: 7deg; }
+.prints li:nth-child(6) { --x: 118; --y: 114; rotate: -6deg; }
+
+@media (min-width: 64rem) {
+  .prints li {
+    width: calc(120 * var(--s));
+  }
+
+  .prints li:nth-child(1) { --x: -472; --y: 56; rotate: -5deg; }
+  .prints li:nth-child(2) { --x: -586; --y: 224; rotate: 3deg; }
+  .prints li:nth-child(3) { --x: -616; --y: 448; rotate: -2deg; }
+  .prints li:nth-child(4) { --x: 364; --y: 72; rotate: 4deg; }
+  .prints li:nth-child(5) { --x: 470; --y: 256; rotate: -4deg; }
+  .prints li:nth-child(6) { --x: 496; --y: 480; rotate: 2deg; }
+}
+
+.print {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.print canvas {
+  width: 100%;
+  height: auto;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.35),
+    0 6px 14px -4px rgb(0 0 0 / 0.35);
+}
+
+.print span {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  color: var(--soft);
+  font-size: 0.75rem;
+}
+
+/* Picked files used to get a dark label. This one still does. */
+.print[aria-pressed="true"] span {
+  background: #000;
+  color: #fff;
+}
+
+/* No room for words in the arch. */
+@media (max-width: 63.99rem) {
+  .print span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .print[aria-pressed="true"] canvas {
+    border-color: #000;
+  }
+}
+
+/* ---- Parts ---- */
+
+/* The one glossy thing on the page: a bright blue lozenge with a thin dark edge. */
+.glass {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0 1.375rem 1px;
+  border: 1px solid oklch(0.32 0.17 268);
+  border-radius: 999px;
+  background: linear-gradient(
+    oklch(0.965 0.02 255),
+    oklch(0.91 0.05 255) 18%,
+    oklch(0.78 0.115 253) 55%,
+    oklch(0.81 0.1 250)
+  );
+  box-shadow:
+    inset 0 -1px 1px rgb(255 255 255 / 0.5),
+    0 10px 24px rgb(0 0 0 / 0.18);
+  font-size: 1.125rem;
+  font-weight: 500;
+  text-shadow: 0 2px 2px rgb(255 255 255 / 0.7);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* As tall as the letters next to it. */
+.glass svg {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  margin-left: -0.25rem;
+}
+
+/* The reflection of a window that isn't there. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 2px 12px auto;
+  z-index: -1;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.2));
+}
+
+.glass:active {
+  background: oklch(0.73 0.13 253);
+}
+
+/* A white slot with round ends, like the search fields of early Mac OS X. */
+.field {
+  display: flex;
+  width: 100%;
+  max-width: 30rem;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(#f0f0f0, #fff 40%);
+  box-shadow:
+    0 0 0 0.75px rgb(0 0 0 / 0.55),
+    inset 0 2px 4px rgb(0 0 0 / 0.28),
+    0 1px 0 0.75px rgb(255 255 255 / 0.4);
+}
+
+.field:focus-within {
+  box-shadow:
+    0 0 0 2.5px #000,
+    inset 0 2px 4px rgb(0 0 0 / 0.28);
+}
+
+.field input {
+  min-width: 0;
+  flex: 1;
+  padding-left: 1rem;
+  outline: none;
+  font-size: 1.125rem;
+  text-overflow: ellipsis;
+}
+
+.field input::placeholder {
+  color: #5c5c5c;
+  opacity: 1;
+}
+
+/* A raised button, lit from above, with a thin dark edge. */
+.part {
+  display: grid;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(#fff, #dedede);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.35),
+    0 1px 1.5px rgb(0 0 0 / 0.25);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.part:active {
+  background: #cfcfcf;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    inset 0 1px 3px rgb(0 0 0 / 0.4);
+}

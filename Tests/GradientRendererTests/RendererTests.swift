@@ -16,7 +16,7 @@ final class RendererTests: XCTestCase {
     }
 
     func testPaletteHoldsTheExactGraditarColours() {
-        for seed in ["blumey", "parth", "mint", "2026-12-22", ""] {
+        for seed in ["blumey", "parth", "mint", "12/23/2026", ""] {
             let spec = GraditarSpec(seed: seed)
             let palette = Palette(spec)
             let count = palette.colors.count
@@ -41,7 +41,7 @@ final class RendererTests: XCTestCase {
 
     func testToneChangesColoursButNotShapes() throws {
         let renderer = try GradientRenderer()
-        for seed in ["blumey", "mint", "2026-12-22"] {
+        for seed in ["blumey", "mint", "12/23/2026"] {
             let own = GraditarSpec(seed: seed)
             XCTAssertEqual(try renderer.makeScene(seed: seed).spec.colors, own.colors, "0 is graditar's own")
             for (tone, trait) in [(-1.0, 0.0), (1.0, 1.0)] {

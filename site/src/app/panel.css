@@ -1,0 +1,275 @@
+/* The app's panel, with the app's own sizes and greys. */
+
+.app-panel {
+  --ink: #1a1a1a;
+  --soft: #5c5c5c;
+  --line: rgb(0 0 0 / 0.13);
+  --lip: rgb(255 255 255 / 0.75);
+  --edge: rgb(0 0 0 / 0.3);
+  --groove: #c2c2c2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(rgb(0 0 0 / 0.022) 0 2px, transparent 2px 4px),
+    linear-gradient(#f4f4f4, #dddddd);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.35),
+    0 18px 44px -8px rgb(0 0 0 / 0.5);
+  color: var(--ink);
+  font: 500 12px/1.25 system-ui, sans-serif;
+  text-align: left;
+}
+
+.app-panel * {
+  letter-spacing: normal;
+}
+
+.app-panel button {
+  cursor: pointer;
+}
+
+/* Firefox has its own idea of how narrow these can get. */
+.app-panel input {
+  min-width: 0;
+}
+
+.app-panel hr {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(var(--line) 50%, var(--lip) 50%);
+}
+
+/* The one glossy thing in the panel. */
+.app-preview {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.6;
+  border-radius: 9px;
+  box-shadow: 0 1.5px 0 var(--lip);
+}
+
+.app-preview::before,
+.app-preview::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+}
+
+.app-preview::before {
+  inset: 3px 3px auto;
+  height: 42%;
+  border-radius: 6px 6px 40px 40px;
+  background: linear-gradient(rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.06));
+}
+
+.app-preview::after {
+  inset: 0;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 0.75px rgb(0 0 0 / 0.55),
+    inset 0 0 5px 1px rgb(0 0 0 / 0.45);
+}
+
+.app-caption {
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.app-seed {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+}
+
+.app-seed:focus-within {
+  border-color: var(--ink);
+}
+
+.app-seed input {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.app-seed button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  color: var(--soft);
+}
+
+.app-seed button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.app-row {
+  display: flex;
+  gap: 8px;
+}
+
+.app-button,
+.app-picker [aria-pressed="true"] {
+  background: linear-gradient(#fff, #e2e2e2);
+  box-shadow:
+    inset 0 0 0 0.5px var(--edge),
+    0 0.8px 1.2px rgb(0 0 0 / 0.16);
+}
+
+.app-button {
+  height: 26px;
+  flex: 1;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.app-button:active {
+  background: #e2e2e2;
+  box-shadow:
+    inset 0 0 0 0.5px var(--edge),
+    inset 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+.app-button:disabled {
+  color: rgb(0 0 0 / 0.38);
+  cursor: default;
+}
+
+.app-picker {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgb(194 194 194 / 0.55);
+  box-shadow:
+    inset 0 0 0 0.5px var(--line),
+    inset 0 1px 2px rgb(0 0 0 / 0.28),
+    0 1px 0 var(--lip);
+}
+
+.app-picker button {
+  height: 22px;
+  flex: 1;
+  border-radius: 5px;
+  color: var(--soft);
+}
+
+.app-picker [aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.app-favourites {
+  display: flex;
+  height: 56px;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-favourites button {
+  display: grid;
+  width: 58px;
+  flex: none;
+  align-content: start;
+  justify-items: center;
+  gap: 3px;
+}
+
+.app-favourites canvas {
+  width: 58px;
+  height: 36px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.35);
+}
+
+.app-favourites [aria-pressed="true"] canvas {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.app-favourites span {
+  width: 58px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 10px;
+  font-weight: 400;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sliders {
+  display: grid;
+  gap: 4px;
+}
+
+.app-sliders label {
+  display: grid;
+  height: 20px;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-weight: 400;
+}
+
+.app-sliders input {
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  /* The slot, and the mark in the middle. */
+  background:
+    linear-gradient(#9a9a9a, #bdbdbd) center / 100% 5px no-repeat,
+    linear-gradient(rgb(92 92 92 / 0.55), rgb(92 92 92 / 0.55)) center / 1px 14px no-repeat;
+  cursor: pointer;
+}
+
+.app-sliders input:focus-visible {
+  outline: none;
+}
+
+.app-sliders input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.app-sliders input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--ink);
+}
+
+.app-sliders input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  appearance: none;
+  border-radius: 50%;
+  background: linear-gradient(#fff, #ccc);
+  box-shadow:
+    inset 0 0 0 0.5px var(--edge),
+    0 0.8px 1.6px rgb(0 0 0 / 0.3);
+}
+
+.app-sliders input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0.5px solid var(--edge);
+  border-radius: 50%;
+  background: linear-gradient(#fff, #ccc);
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.app-footer button:hover {
+  color: var(--ink);
+}
