@@ -7,7 +7,7 @@ Version 1 ships the live wallpaper, a matching screensaver and a small menu bar 
 ## Decided
 
 - Name: Blumey. Domain: blumey.app.
-- Public repo, MIT license.
+- Free, with a public repo and the MIT license.
 - macOS 14 or later.
 - Daily is the default mode.
 - SwiftUI for the panel and settings, AppKit for wallpaper windows, Metal for the gradient.
@@ -51,12 +51,13 @@ Graditar resolves a seed into eight traits. Blumey keeps them and adds two:
 
 | Mode | Seed | Version |
 | --- | --- | --- |
-| Daily (default) | The local date, such as `2026-12-22` | 1 |
+| Daily (default) | The local date as month/day/year, such as `12/23/2026` or `1/5/2027` | 1 |
 | Custom | Any text the user types | 1 |
 | Time of day | Current seed, shifted in tone by the clock | Later |
 | Now playing | Track title and artist | Later |
 
 - **Same seed, same palette.** The Swift port must match graditar for a given `ALGORITHM_VERSION`. `Tests/Fixtures/graditar-v1.json` holds expected results from the npm package.
+- **The date is a seed like any other.** Typing `12/23/2026` gives the same picture as Daily on that day. File names use dashes instead of slashes.
 - **Motion is seeded too.** Time comes from the wall clock, so two Macs on one seed show the same picture at the same moment.
 - **Shareable.** "Copy link" gives a web link for the seed, `https://blumey.app/?seed=ada`, and `blumey://open?seed=ada` opens in the app.
 

@@ -43,9 +43,12 @@ final class ModelTests: XCTestCase {
 
     func testDailySeedUsesTheLocalDate() {
         let date = Date(timeIntervalSince1970: 1_798_000_000)  // 2026-12-23 04:26 UTC
-        XCTAssertEqual(DailySeed.string(for: date, timeZone: TimeZone(identifier: "UTC")!), "2026-12-23")
+        XCTAssertEqual(DailySeed.string(for: date, timeZone: TimeZone(identifier: "UTC")!), "12/23/2026")
         XCTAssertEqual(
-            DailySeed.string(for: date, timeZone: TimeZone(identifier: "America/Los_Angeles")!), "2026-12-22")
+            DailySeed.string(for: date, timeZone: TimeZone(identifier: "America/Los_Angeles")!), "12/22/2026")
+        let january = Date(timeIntervalSince1970: 1_799_150_400)  // 2027-01-05 12:00 UTC
+        XCTAssertEqual(
+            DailySeed.string(for: january, timeZone: TimeZone(identifier: "UTC")!), "1/5/2027", "no padding")
     }
 
     func testStartsDailyAndPausesOnBattery() {
@@ -165,7 +168,7 @@ final class ModelTests: XCTestCase {
     // MARK: Links
 
     func testLinksCarryAnySeed() throws {
-        for seed in ["ada", "2026-12-22", "a b+c&d=e#f", "caf\u{e9} \u{1F30A}", "100%"] {
+        for seed in ["ada", "12/23/2026", "a b+c&d=e#f", "caf\u{e9} \u{1F30A}", "100%"] {
             let query = try XCTUnwrap(SeedLink.web(seed).query(percentEncoded: true))
             XCTAssertFalse(query.contains("+"), "servers read a plus as a space")
             let link = try XCTUnwrap(URL(string: "blumey://open?\(query)"))
