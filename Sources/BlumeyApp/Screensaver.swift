@@ -2,7 +2,9 @@ import AppKit
 
 /// Puts the screensaver that comes inside the app where macOS looks for them.
 enum Screensaver {
-    private static let bundled = Bundle.main.url(forResource: "Blumey", withExtension: "saver")
+    /// Nil outside an app bundle, as under `swift run`.
+    private static let bundled = Bundle.main.builtInPlugInsURL
+        .flatMap { Bundle(url: $0.appending(path: "Blumey.saver"))?.bundleURL }
     private static let installed = URL.homeDirectory.appending(path: "Library/Screen Savers/Blumey.saver")
 
     static var isInstalled: Bool { FileManager.default.fileExists(atPath: installed.path) }
